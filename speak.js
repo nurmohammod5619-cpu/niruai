@@ -1,0 +1,66 @@
+// Vercel serverless function: POST /api/speak  { text: "..." }  ->  audio/mpeg
+// Secrets live ONLY in Vercel Environment Variables:
+//   FISH_API_KEY   (required)  your Fish Audio API key
+//   FISH_VOICE_ID  (optional)  your cloned voice ID; if empty, Fish's default voice is used
+//   FISH_MODEL     (optional)  default "s2.1-pro-free" (free model per Fish docs)
+
+const FISH_URL = "https://api.fish.audio/v1/tts";
+const MODEL = process.env.FISH_MODEL || "s2.1-pro-free";
+const MAX_CHARS = 1500; // keeps free usage small
+
+function clean(t) {
+  return String(t || "")
+    .replace(/```[\s\S]*?```/g, " code block. ")
+    .replace(/[*#`_>]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, MAX_CHARS);
+}
+
+module.exports = async (req, res) => {
+  if (req.method === "OPTIONS") {
+    res.setHeader("Allow", "POST, OPTIONS");
+    return res.status(204).end();
+  }
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST, OPTIONS");
+    return res.status(405).json({ error: "Method not allowed." });
+  }
+
+  const key = process.env.FISH_API_KEY;
+  if (!key) {
+    return res.status(500).json({ error: "Server is missing FISH_API_KEY. Add it in Vercel > Settings > Environment Variables, then redeploy." });
+  }
+
+  let body = req.body;
+  if (typeof body === "string") { try { body = JSON.parse(body); } catch (_) { body = null; } }
+  const text = clean(body && body.text);
+  if (!text) return res.status(400).json({ error: "No text to read." });
+
+  const payload = { text, format: "mp3", latency: "balanced" };
+  if (process.env.FISH_VOICE_ID) payload.reference_id = process.env.FISH_VOICE_ID;
+
+  try {
+    const r = await fetch(FISH_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key, model: MODEL },
+      body: JSON.stringify(payload),
+    });
+
+    if (!r.ok) {
+      const data = await r.json().catch(() => ({}));
+      const msg = (data && (data.message || data.reason)) || "Fish Audio error " + r.status;
+      console.error("Fish error", r.status, msg);
+      const hint = r.status === 402 ? " (This model needs API credit. Set FISH_MODEL to a free model.)" : "";
+      return res.status(502).json({ error: "Voice provider error: " + msg + hint });
+    }
+
+    const audio = Buffer.from(await r.arrayBuffer());
+    res.setHeader("Content-Type", "audio/mpeg");
+    res.setHeader("Cache-Control", "no-store");
+    return res.status(200).send(audio);
+  } catch (err) {
+    console.error("speak failed", err);
+    return res.status(500).json({ error: "Could not reach the voice provider: " + (err && err.message ? err.message : "unknown error") });
+  }
+};
