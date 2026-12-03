@@ -434,7 +434,7 @@ async function speak(t, b) {
   b.classList.add("on");
   try {
     const res = await fetch("/api/speak", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: t }) });
-    if (!res.ok) throw new Error("voice " + res.status);
+    if (!res.ok) { let m = ""; try { const j = await res.json(); m = j.error || ""; } catch (_) {} throw new Error(m || ("voice " + res.status)); }
     const url = URL.createObjectURL(await res.blob());
     const a = new Audio(url); niruAudio = a;
     const done = () => { b.classList.remove("on"); if (niruAudio === a) niruAudio = null; URL.revokeObjectURL(url); };
@@ -442,6 +442,7 @@ async function speak(t, b) {
     await a.play();
   } catch (e) {
     niruAudio = null; b.classList.remove("on");
+    toast("Voice error: " + (e && e.message ? e.message : "unknown"));
     speakDevice(t, b); // fall back to the phone's built-in voice
   }
 }
