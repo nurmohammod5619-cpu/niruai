@@ -421,12 +421,29 @@ function addActions(d, text, last) {
   r.innerHTML = b("copy", "Copy") + b("speak", "Read aloud") + b("save", "Save to Creations") + (last ? b("regen", "Regenerate", "rg") : "") + b("share", "Share");
   d.insertBefore(r, d.querySelector(".time"));
 }
-function speak(t, b) {
-  if (!window.speechSynthesis) return toast("Read aloud isn't supported here");
-  if (speechSynthesis.speaking) { speechSynthesis.cancel(); return; }
+let niruAudio = null;
+function speakDevice(t, b) {
+  if (!window.speechSynthesis) { b.classList.remove("on"); return toast("Read aloud isn't supported here"); }
   const u = new SpeechSynthesisUtterance(t.replace(/```[\s\S]*?```/g, " code block. ").replace(/[*#`_]/g, ""));
   u.lang = /[\u0980-\u09FF]/.test(t) ? "bn-BD" : (navigator.language || "en-US");
   u.onend = u.onerror = () => b.classList.remove("on"); b.classList.add("on"); speechSynthesis.speak(u);
+}
+async function speak(t, b) {
+  if (niruAudio) { niruAudio.pause(); niruAudio = null; document.querySelectorAll(".act.on").forEach(x => x.classList.remove("on")); return; }
+  if (window.speechSynthesis && speechSynthesis.speaking) { speechSynthesis.cancel(); return; }
+  b.classList.add("on");
+  try {
+    const res = await fetch("/api/speak", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: t }) });
+    if (!res.ok) throw new Error("voice " + res.status);
+    const url = URL.createObjectURL(await res.blob());
+    const a = new Audio(url); niruAudio = a;
+    const done = () => { b.classList.remove("on"); if (niruAudio === a) niruAudio = null; URL.revokeObjectURL(url); };
+    a.onended = done; a.onerror = done;
+    await a.play();
+  } catch (e) {
+    niruAudio = null; b.classList.remove("on");
+    speakDevice(t, b); // fall back to the phone's built-in voice
+  }
 }
 function regen() {
   const ms = cur.messages; if (busy || ms.length < 2 || ms[ms.length - 1].role !== "assistant") return;
