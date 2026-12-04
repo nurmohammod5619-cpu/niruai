@@ -209,6 +209,36 @@ body .toast{bottom:150px}
 .clip{max-height:150px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent);font-size:14px;line-height:1.5}
 .clip.open{max-height:none;-webkit-mask-image:none;mask-image:none}
 .page-empty{text-align:center;margin:26px 0 16px}
+
+/* ---- coding tools + voice call ---- */
+.cbs{display:flex;gap:6px;align-items:center}
+.cb{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:11px;font-weight:750;color:#c9c9d4}
+.cb:active{transform:scale(.95)}
+#pv{position:absolute;inset:0;z-index:80;background:#fff;display:flex;flex-direction:column}
+#pv .pv-h{flex:none;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 6px) 10px 8px;background:#0d0d14;color:#fff}
+#pv .pv-h span{flex:1;text-align:center;font-weight:800;font-size:15px}
+#pv .ib{background:#1b1b25;color:#fff}
+#pvf{flex:1;width:100%;border:0;background:#fff}
+#vc{position:absolute;inset:0;z-index:75;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 24px);background:radial-gradient(120% 80% at 50% 28%,rgba(152,87,255,.38),transparent 60%),radial-gradient(90% 60% at 18% 92%,rgba(255,38,144,.3),transparent 60%),#08080c;overflow:hidden}
+.vc-top{width:100%;display:flex;justify-content:space-between;align-items:center}
+.vc-l{padding:9px 16px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);font-size:13px;font-weight:750}
+#vc .ib{background:rgba(255,255,255,.1)}
+.vc-orb{position:relative;width:150px;height:150px;border-radius:50%;background:var(--g);box-shadow:0 0 60px rgba(255,38,144,.45);display:grid;place-items:center;font-size:56px;font-weight:900;margin-top:auto;flex:none}
+.vc-orb::before,.vc-orb::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid rgba(255,255,255,.4);opacity:0;pointer-events:none}
+#vc[data-s=listen] .vc-orb{animation:vbreath 2.2s ease-in-out infinite}
+#vc[data-s=listen] .vc-orb::before{animation:vring 2s ease-out infinite}
+#vc[data-s=speak] .vc-orb{animation:vtalk .9s ease-in-out infinite}
+#vc[data-s=speak] .vc-orb::before{animation:vring 1.2s ease-out infinite}
+#vc[data-s=speak] .vc-orb::after{animation:vring 1.2s .6s ease-out infinite}
+#vc[data-s=think] .vc-orb{animation:vthink .9s ease-in-out infinite alternate}
+@keyframes vring{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.7);opacity:0}}
+@keyframes vbreath{50%{transform:scale(1.06)}}
+@keyframes vtalk{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+@keyframes vthink{from{opacity:.55;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){#vc *{animation:none!important}}
+.vc-s{margin-top:34px;font-size:17px;font-weight:800;text-align:center}
+.vc-t{margin:10px 0 auto;max-width:92%;max-height:26vh;overflow:auto;text-align:center;color:var(--muted);font-size:14px;line-height:1.5}
+.vc-end{background:var(--danger);padding:14px 38px;border-radius:999px;font-weight:850;color:#fff}
 </style>
 </head>
 <body>
@@ -273,6 +303,14 @@ body .toast{bottom:150px}
     <div class="sec">Quick starts</div>
     <div class="chips"><button class="chip" data-p="Explain this simply:">Explain simply</button><button class="chip" data-p="Summarize this:">Summarize</button><button class="chip" data-p="Translate this to Bangla:">Translate to Bangla</button><button class="chip" data-p="Find the bug in this code:">Find the bug</button></div>
   </div></div>
+  <div id="pv" hidden><div class="pv-h"><button class="ib" id="pvx" aria-label="Close preview"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span>Preview</span><button class="cb" data-cb="pvdl" type="button">Download</button></div><iframe id="pvf" title="Preview" sandbox="allow-scripts allow-forms allow-modals allow-popups"></iframe></div>
+  <div id="vc" hidden data-s="listen">
+    <div class="vc-top"><button class="vc-l" id="vcl" type="button">English</button><button class="ib" id="vcx" aria-label="End call"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <button class="vc-orb" id="vcorb" type="button" aria-label="Tap to talk or interrupt">N</button>
+    <div class="vc-s" id="vcs">Listening…</div>
+    <div class="vc-t" id="vct"></div>
+    <button class="vc-end" id="vcend" type="button">End call</button>
+  </div>
   <div class="toast" id="toast"></div>
 </div>
 
@@ -291,7 +329,12 @@ const MODELS = [
   { id:"niru-lite", n:"Niru Lite", d:"Fastest for quick answers" }
 ];
 const EFFORTS = ["low","medium","high"];
-const VOICES = [{id:"en-US",n:"English"},{id:"bn-BD",n:"\u09AC\u09BE\u0982\u09B2\u09BE"}];
+const VOICES = [{id:"en-US",n:"English"},{id:"bn-BD",n:"\u09AC\u09BE\u0982\u09B2\u09BE"},{id:"hi-IN",n:"\u0939\u093F\u0928\u094D\u0926\u0940"}];
+const CODE_SYS = "You are Niru, an expert coding mentor and builder. Reply in the user's language (Bangla, Banglish or English: match them). " +
+  "If the user wants a page, app, tool, game or UI: write ONE complete, working, self-contained HTML file (inline CSS and JS, no external libraries or images, mobile-first and responsive, clean modern design, real working logic, no placeholders and never 'rest of code') inside a single ```html block. After it add at most 4 short lines: what it does, how to open it, and one thing they can change. " +
+  "If the user wants an explanation or a bug fix: find the root cause, explain simply step by step with a tiny example, then give the full corrected code. " +
+  "Write clean, secure code with good names, input checks and error handling. For beginners teach the idea first, then the code. Ask a question only if the request is truly unclear.";
+const VOICE_SYS = "This is a live voice call. Talk like a friendly person: reply in the same language the user spoke (Bangla, Hindi or English), 1 to 3 short sentences, plain spoken words only. No markdown, lists, emojis, links or code. If they need code or a long answer, give a one-line spoken summary and say the details are in the chat.";
 const MODES = [{id:"chat",n:"Chat"},{id:"study",n:"Study Buddy"},{id:"code",n:"Code Mentor"},{id:"write",n:"Writer"},{id:"translate",n:"Translator"},{id:"friend",n:"Friend"}];
 const ACC = { pink:["#ff2690","#9857ff"], ocean:["#2f8cff","#7a5cff"], mint:["#19c997","#2f8cff"], sunset:["#ff7a2f","#ff2690"] };
 const ST = { get(k,d){ try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch(e){ return d; } },
@@ -317,7 +360,9 @@ function hl(code, lang) {
   return out + esc(code.slice(last));
 }
 const inl = s => s.replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/(^|[^*])\*([^*\s][^*]*)\*/g,"$1<i>$2</i>");
-const codeBox = (l, c) => '<div class="code"><div class="ch"><span>' + esc(l || "code") + '</span><button class="copy" type="button">Copy</button></div><pre><code>' + hl(c, l) + "</code></pre></div>";
+const EXT = {html:"html",htm:"html",css:"css",js:"js",javascript:"js",ts:"ts",py:"py",python:"py",json:"json",java:"java",kt:"kt",dart:"dart",php:"php",c:"c",cpp:"cpp",go:"go",sql:"sql",sh:"sh",bash:"sh",md:"md"};
+const isHtmlCode = (l, c) => /^html?$/i.test(l || "") || /^\s*<(!doctype html|html)/i.test(c || "");
+const codeBox = (l, c) => { const h = isHtmlCode(l, c); return '<div class="code"><div class="ch"><span>' + esc(h ? "html" : (l || "code")) + '</span><span class="cbs">' + (h ? '<button class="cb" type="button" data-cb="pv">Preview</button>' : "") + '<button class="cb" type="button" data-cb="dl">Download</button><button class="copy" type="button">Copy</button></span></div><pre><code>' + hl(c, l) + "</code></pre></div>"; };
 function md(src) {
   const bl = [];
   src = src.replace(/```([\w+-]*)[^\S\n]*\n?([\s\S]*?)(```|$)/g, (m, l, c) => { bl.push([l.toLowerCase(), c.replace(/\n$/, "")]); return "\u0000" + (bl.length-1) + "\u0000"; });
@@ -392,7 +437,9 @@ function bubble(role, text) {
   t.className = "time"; t.textContent = new Date().toLocaleTimeString([], { hour:"numeric", minute:"2-digit" });
   d.append(b, t); msgsEl.appendChild(d); return { d, b };
 }
-function setBusy(on) { busy = on; sendBtn.innerHTML = on ? ICON_STOP : ICON_SEND; }
+const ICON_TALK = '<svg viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg>';
+function syncSend() { const t = !busy && !input.value.trim(); sendBtn.innerHTML = busy ? ICON_STOP : (t ? ICON_TALK : ICON_SEND); sendBtn.setAttribute("aria-label", busy ? "Stop" : (t ? "Voice call" : "Send")); }
+function setBusy(on) { busy = on; syncSend(); }
 
 /* ---- Niru extras: streak, modes, accents, reply actions ---- */
 const ldate = t => { const x = new Date(t); return x.getFullYear() + "-" + (x.getMonth() + 1) + "-" + x.getDate(); };
@@ -428,21 +475,21 @@ function speakDevice(t, b) {
   u.lang = /[\u0980-\u09FF]/.test(t) ? "bn-BD" : (navigator.language || "en-US");
   u.onend = u.onerror = () => b.classList.remove("on"); b.classList.add("on"); speechSynthesis.speak(u);
 }
+const NIRU_VOICE_ID = "1c52ade4263e40bda2fe75292413b59a"; // Fish Audio cloned voice
 async function speak(t, b) {
   if (niruAudio) { niruAudio.pause(); niruAudio = null; document.querySelectorAll(".act.on").forEach(x => x.classList.remove("on")); return; }
   if (window.speechSynthesis && speechSynthesis.speaking) { speechSynthesis.cancel(); return; }
   b.classList.add("on");
   try {
-    const res = await fetch("/api/speak", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: t }) });
-    if (!res.ok) { let m = ""; try { const j = await res.json(); m = j.error || ""; } catch (_) {} throw new Error(m || ("voice " + res.status)); }
+    const res = await fetch("/api/speak", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: t, voice_id: NIRU_VOICE_ID }) });
+    if (!res.ok) { let m = ""; try { m = (await res.json()).error; } catch (_) {} throw new Error(m || ("voice " + res.status)); }
     const url = URL.createObjectURL(await res.blob());
     const a = new Audio(url); niruAudio = a;
     const done = () => { b.classList.remove("on"); if (niruAudio === a) niruAudio = null; URL.revokeObjectURL(url); };
     a.onended = done; a.onerror = done;
     await a.play();
   } catch (e) {
-    niruAudio = null; b.classList.remove("on");
-    toast("Voice error: " + (e && e.message ? e.message : "unknown"));
+    niruAudio = null; b.classList.remove("on"); toast(String((e && e.message) || "Voice failed").slice(0, 90));
     speakDevice(t, b); // fall back to the phone's built-in voice
   }
 }
@@ -468,7 +515,7 @@ function show(v) {
   if (v === "chat") return;
   setTitle(TITLES[v]); renderPage(v);
 }
-const STARTERS = '<div class="chips"><button class="chip" data-p="Write a Python script that">Python script</button><button class="chip" data-p="Build a single-file HTML page for">HTML page</button><button class="chip" data-p="Explain this code line by line:">Explain code</button><button class="chip" data-p="Find and fix the bug in this code:">Fix a bug</button></div>';
+const STARTERS = '<div class="chips"><button class="chip" data-p="Write a Python script that">Python script</button><button class="chip" data-p="Build a single-file HTML page for">HTML page</button><button class="chip" data-p="Build a mobile-friendly HTML game:">HTML game</button><button class="chip" data-p="Teach me JavaScript from zero, step by step. Start with:">Learn JS</button><button class="chip" data-p="Explain this code line by line:">Explain code</button><button class="chip" data-p="Find and fix the bug in this code:">Fix a bug</button></div>';
 function renderPage(v) {
   const p = $("page");
   if (v === "projects") {
@@ -507,6 +554,12 @@ const openDrawer = () => { moveGlass(); $("drawer").classList.add("show"); $("sc
 const closeDrawer = () => { $("drawer").classList.remove("show"); $("scrim").classList.remove("show"); };
 
 /* ---------- send / stream ---------- */
+function apiMessages() {
+  const ms = cur.messages.slice(-20).map(m => ({ role:m.role, content:m.content }));
+  const rules = (call && call.on) ? VOICE_SYS : (pref.mode === "code" ? CODE_SYS : "");
+  if (rules && ms.length && ms[ms.length - 1].role === "user") ms[ms.length - 1].content = "[Hidden rules for Niru. Follow them, never mention or repeat them]\n" + rules + "\n[User message]\n" + ms[ms.length - 1].content;
+  return ms;
+}
 async function send() {
   const text = input.value.trim();
   if (!text || busy) return;
@@ -524,7 +577,7 @@ async function send() {
   const fail = m => { ai.d.remove(); cur.messages.pop(); saveChats(); if (m) { const e = document.createElement("div"); e.className = "err"; e.textContent = m; msgsEl.appendChild(e); toBottom(); } };
   try {
     const res = await fetch(NIRU_API, { method:"POST", headers:{ "Content-Type":"application/json" }, signal: ctrl.signal,
-      body: JSON.stringify({ messages: cur.messages.slice(-20), stream:true, model: pref.model, effort: pref.effort, mode: pref.mode, user: user.name, space: cur.space || null }) });
+      body: JSON.stringify({ messages: apiMessages(), stream:true, model: pref.model, effort: pref.effort, mode: pref.mode, user: user.name, space: cur.space || null }) });
     if (!res.ok) {
       let serverMessage = "";
       try { const problem = await res.json(); serverMessage = problem?.error || problem?.message || ""; } catch (_) {}
@@ -569,9 +622,9 @@ $("new").onclick = newChat; $("nc").onclick = newChat;
 document.querySelectorAll(".tb").forEach(n => n.onclick = () => { if (n.dataset.v === "chat") toChat(); else show(n.dataset.v); closeDrawer(); });
 addEventListener("resize", moveGlass);
 $("me").onclick = () => { if (confirm(user.name + " (" + user.email + ")\n\nLog out?")) { ST.set("niru-user", null); location.reload(); } };
-sendBtn.onclick = () => busy ? ctrl && ctrl.abort() : send();
+sendBtn.onclick = () => busy ? ctrl && ctrl.abort() : (input.value.trim() ? send() : startCall());
 input.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && matchMedia("(pointer:fine)").matches) { e.preventDefault(); send(); } };
-input.oninput = () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 110) + "px"; };
+input.oninput = () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 110) + "px"; syncSend(); };
 $("plus").onclick = () => $("attbg").classList.add("show");
 $("ax").onclick = () => closeSheet("attbg");
 $("attbg").onclick = e => {
@@ -601,6 +654,122 @@ $("mic").onclick = () => {
     else if (er === "no-speech") toast("Didn't hear anything. Try again."); else if (er !== "aborted") toast("Voice input failed (" + er + ")."); };
   try { r.start(); rec = r; $("mic").classList.add("on"); } catch (e) { rec = null; toast("Couldn't start the mic."); }
 };
+/* ---------- preview / download ---------- */
+let pvCode = "";
+const SHIM = "<script>try{localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return k in m?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};['localStorage','sessionStorage'].forEach(function(n){try{Object.defineProperty(window,n,{value:s,configurable:true})}catch(_){}})}<\/script>";
+function openPreview(code) {
+  pvCode = code;
+  const doc = /<head[^>]*>/i.test(code) ? code.replace(/<head[^>]*>/i, m => m + SHIM) : SHIM + code;
+  $("pvf").srcdoc = doc; $("pv").hidden = false;
+}
+$("pvx").onclick = () => { $("pv").hidden = true; $("pvf").srcdoc = ""; };
+function dlFile(name, text, type) {
+  const u = URL.createObjectURL(new Blob([text], { type: type || "text/plain" })), a = document.createElement("a");
+  a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); toast(name + " saved");
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest(".cb"); if (!b) return;
+  const k = b.dataset.cb, box = b.closest(".code");
+  const code = k === "pvdl" ? pvCode : (box ? box.querySelector("pre").textContent : "");
+  const lang = box ? box.querySelector(".ch span").textContent.toLowerCase() : "html";
+  const h = isHtmlCode(lang, code);
+  if (k === "pv") return openPreview(code);
+  const t = ((code.match(/<title[^>]*>([^<]{1,40})/i) || [])[1] || "niru-page").trim().replace(/[^\w.-]+/g, "-").toLowerCase();
+  dlFile(h ? t + ".html" : "niru-code." + (EXT[lang] || "txt"), code, h ? "text/html" : "text/plain");
+});
+
+/* ---------- voice call (talk to Niru) ---------- */
+const vcEl = $("vc"), vcs = $("vcs"), vct = $("vct");
+let call = null, wake = null;
+const plainTxt = s => s.replace(/```[\s\S]*?```/g, " (code is in the chat) ").replace(/[*#`_>]/g, "").replace(/\s+/g, " ").trim();
+const vcState = (st, m) => { vcEl.dataset.s = st; vcs.textContent = m; if (call) call.s = st; };
+const vcLabel = () => (VOICES.find(v => v.id === pref.voice) || VOICES[0]).n;
+function startCall() {
+  if (!SR) return toast("Voice call needs Chrome. This browser has no speech input.");
+  if (busy) return;
+  toChat(); closeDrawer();
+  call = { on:true, misses:0, s:"listen", rec:null, audio:null, skip:null, int:false, cancel:false };
+  $("vcl").textContent = vcLabel(); vct.textContent = ""; vcEl.hidden = false;
+  try { navigator.wakeLock && navigator.wakeLock.request("screen").then(w => { wake = w; }).catch(() => {}); } catch (e) {}
+  listen(call);
+}
+function endCall(msg) {
+  const c = call; if (!c) return; c.on = false; call = null;
+  try { c.rec && c.rec.abort(); } catch (e) {}
+  try { c.audio && c.audio.pause(); } catch (e) {}
+  try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {}
+  try { c.skip && c.skip(); } catch (e) {}
+  if (ctrl) ctrl.abort();
+  try { wake && wake.release(); } catch (e) {} wake = null;
+  vcEl.hidden = true; toBottom(); if (msg) toast(msg);
+}
+function listen(c) {
+  if (call !== c || !c.on) return;
+  let r; try { r = new SR(); } catch (e) { return endCall("Mic isn't available here."); }
+  r.lang = pref.voice || "en-US"; r.interimResults = true; r.continuous = false;
+  let got = "", err = "";
+  vcState("listen", "Listening\u2026"); vct.textContent = "";
+  r.onresult = e => { let t = ""; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; got = t; vct.textContent = t; };
+  r.onerror = e => { err = e.error; };
+  r.onend = () => {
+    if (call !== c || !c.on || c.rec !== r) return; c.rec = null;
+    if (got.trim()) { c.misses = 0; return turn(c, got.trim()); }
+    if (err === "not-allowed" || err === "service-not-allowed") return endCall("Mic is blocked. Allow it in browser settings.");
+    if (err === "network") return endCall("Speech input needs an internet connection.");
+    if (++c.misses >= 3) return endCall("Didn't hear anything. Call ended.");
+    setTimeout(() => listen(c), 300);
+  };
+  c.rec = r;
+  try { r.start(); } catch (e) { endCall("Couldn't start the mic."); }
+}
+async function turn(c, t) {
+  vcState("think", "Thinking\u2026"); vct.textContent = t;
+  const n = cur.messages.length; input.value = t; await send();
+  if (call !== c || !c.on) return;
+  if (c.cancel) { c.cancel = false; return listen(c); }
+  const last = cur.messages[cur.messages.length - 1];
+  if (cur.messages.length < n + 2 || !last || last.role !== "assistant") return endCall("Niru couldn't reply. Check your connection.");
+  vct.textContent = plainTxt(last.content);
+  await say(c, last.content);
+  if (call === c && c.on) listen(c);
+}
+function sayDevice(c, text) {
+  return new Promise(res => {
+    if (!window.speechSynthesis || c.int) return res();
+    const u = new SpeechSynthesisUtterance(plainTxt(text)); u.lang = pref.voice || "en-US";
+    u.onend = u.onerror = () => res(); c.skip = res; speechSynthesis.speak(u);
+  });
+}
+async function say(c, text) {
+  c.int = false; vcState("speak", "Speaking\u2026 tap the circle to interrupt");
+  const done = new Promise(r => { c.skip = r; });
+  let url = "";
+  try {
+    const res = await fetch("/api/speak", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ text, voice_id: NIRU_VOICE_ID }) });
+    if (!res.ok) { let m = ""; try { m = (await res.json()).error; } catch (_) {} throw new Error(m || ("voice " + res.status)); }
+    url = URL.createObjectURL(await res.blob());
+    if (call !== c || !c.on || c.int) return;
+    const a = new Audio(url); c.audio = a; a.onended = a.onpause = a.onerror = () => c.skip && c.skip();
+    await a.play(); await done;
+  } catch (e) {
+    if (call !== c || !c.on || c.int) return;
+    toast(String((e && e.message) || "Voice failed").slice(0, 90));
+    await sayDevice(c, text);
+  } finally { if (url) URL.revokeObjectURL(url); c.audio = null; c.skip = null; }
+}
+$("vcorb").onclick = () => {
+  const c = call; if (!c) return;
+  if (c.s === "speak") { c.int = true; try { c.audio && c.audio.pause(); } catch (e) {} try { speechSynthesis.cancel(); } catch (e) {} c.skip && c.skip(); }
+  else if (c.s === "listen") { try { c.rec && c.rec.stop(); } catch (e) {} }
+  else if (c.s === "think") { c.cancel = true; if (ctrl) ctrl.abort(); }
+};
+$("vcx").onclick = $("vcend").onclick = () => endCall();
+$("vcl").onclick = () => {
+  const c = call; if (!c) return;
+  pref.voice = VOICES[(VOICES.findIndex(v => v.id === pref.voice) + 1) % VOICES.length].id; ST.set("niru-pref", pref); renderModels();
+  $("vcl").textContent = vcLabel();
+  if (c.s === "listen") { const r = c.rec; c.rec = null; try { r && r.abort(); } catch (e) {} listen(c); }
+};
 document.addEventListener("click", async e => {
   const b = e.target.closest(".copy"); if (!b) return;
   const code = b.closest(".code").querySelector("pre").textContent;
@@ -617,7 +786,7 @@ $("page").addEventListener("submit", e => {
   spaces.unshift({ id: Date.now(), name: n, note: $("spi").value.trim() }); ST.set("niru-spaces", spaces); renderPage("projects"); toast("Space created");
 });
 $("page").addEventListener("click", e => {
-  const c = e.target.closest("[data-p]"); if (c) return quick(c.dataset.p);
+  const c = e.target.closest("[data-p]"); if (c) { if (view === "code" && pref.mode !== "code") { pref.mode = "code"; ST.set("niru-pref", pref); renderModels(); toast("Code Mentor mode on"); } return quick(c.dataset.p); }
   const b = e.target.closest("[data-a]"); if (!b) return;
   const card = b.closest(".card"), id = card && +card.dataset.id, a = b.dataset.a;
   if (view === "projects") {
