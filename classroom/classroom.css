@@ -19,3 +19,10 @@
 #clsetup .ccard{background:#ffffff0f;border:2px solid var(--line);border-radius:18px;padding:10px;width:140px;color:var(--fg);height:auto;display:block}
 #clsetup .ccard img{width:100%;aspect-ratio:247/350;object-fit:cover;object-position:top;border-radius:12px;display:block;margin-bottom:8px}
 #clsetup .ccard.big{width:auto;min-width:120px;padding:16px 22px;font-size:20px}
+#clctl button{display:flex;align-items:center;justify-content:center;padding:0}
+#clctl svg,#clsetup .mic svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#clctl svg.fl{fill:currentColor;stroke:none;width:26px;height:26px}
+#clctl button.on,#clsetup .mic.on{background:#e879f9;color:#12082a;border-color:transparent;animation:clpulse 1s ease-in-out infinite}
+@keyframes clpulse{50%{box-shadow:0 0 0 8px #e879f933}}
+#clsetup .mic{width:54px;height:54px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%}
+#clsetup .crow{align-items:center}
