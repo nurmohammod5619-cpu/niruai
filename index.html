@@ -567,7 +567,7 @@ function show(v) {
 const STARTERS = '<div class="chips"><button class="chip" data-p="Write a Python script that">Python script</button><button class="chip" data-p="Build a single-file HTML page for">HTML page</button><button class="chip" data-p="Build a mobile-friendly HTML game:">HTML game</button><button class="chip" data-p="Teach me JavaScript from zero, step by step. Start with:">Learn JS</button><button class="chip" data-p="Explain this code line by line:">Explain code</button><button class="chip" data-p="Find and fix the bug in this code:">Fix a bug</button></div>';
 function renderPage(v) {
   const p = $("page");
-  if (v === "class") { p.innerHTML = '<div id="clsetup"></div>'; if (window.NiruClass) NiruClass.setup(1); return; }
+  if (v === "class") { p.innerHTML = '<div id="clsetup"></div>'; if (window.NiruClass) { try { NiruClass.setup(1); } catch (e) { p.innerHTML = '<pre style="white-space:pre-wrap;padding:16px;color:#fca5a5;font-size:12px">Classroom error: ' + String(e && e.message || e) + '</pre>'; } } else { p.innerHTML = '<pre style="white-space:pre-wrap;padding:16px;color:#fca5a5;font-size:12px">Classroom failed to load. Hard refresh the page.\n' + String(window.__clsErr || '') + '</pre>'; } return; }
   if (v === "projects") {
     p.innerHTML = '<h2>Spaces</h2><p class="sub">A space is a topic or persona with its own instructions. Start any chat inside it.</p>' +
       '<form class="card" id="spf"><input id="spn" maxlength="40" placeholder="Space name, e.g. Physics prep" autocomplete="off"><textarea id="spi" rows="2" maxlength="400" placeholder="How should Niru behave here? (optional)"></textarea><button class="btn" type="submit">Create space</button></form>' +
@@ -871,8 +871,9 @@ try { if (user) start(); else $("login").hidden = false; } finally { const bt = 
   <div id="clbar"><div id="clprog"></div>
     <div id="clctl"><button id="clhome" class="sm">☰</button><button id="clprev">⏮</button><button id="clplay" class="main">⏸</button><button id="clnext">⏭</button><button id="clmore" class="sm">?</button></div></div>
 </div>
-<script src="classroom/character.js"></script>
+<script src="classroom/character.js?v=3"></script>
 <script>
+try{
 (function(){
 var $=function(i){return document.getElementById('cl'+i)};
 // ---------- drawing helpers (viewBox 400x400) ----------
@@ -915,6 +916,4 @@ var DEMO=[
   var tc='#a78bfa',a1='';
   [[[0,0],[3,0],[0,4]],[[3,0],[7,0],[7,3]],[[7,3],[7,7],[4,7]],[[4,7],[0,7],[0,4]]].forEach(function(t,i){a1+=F(t.map(function(q){return p(q[0],q[1])}),tc,.35,.6+i*.5)+P(t.map(function(q){return p(q[0],q[1])}),'z',tc,.6+i*.5,2)});
   var g1='<g class="cfo" style="animation-delay:8s">'+P([p(0,0),p(7,0),p(7,7),p(0,7)],'z','#f3eeff',.1,3)+a1+F([p(3,0),p(7,3),p(4,7),p(0,4)],'#fbbf24',.3,3)+T(ox+3.5*u,oy+3.7*u,'c²','#fbbf24',34,3.2)+'</g>';
-  var g2='<g class="cf" style="animation-delay:8.6s">'+P([p(0,0),p(7,0),p(7,7),p(0,7)],'z','#f3eeff',99,3)+'<path d="M'+[p(0,0),p(7,0),p(7,7),p(0,7)].join('L')+'Z" fill="none" stroke="#f3eeff" stroke-width="3"/>'+
-   F([p(0,0),p(4,0),p(4,4),p(0,4)],'#22d3ee',.3,0)+F([p(4,4),p(7,4),p(7,7),p(4,7)],'#fb7185',.3,0)+F([p(4,0),p(7,0),p(7,4)],tc,.35,0)+F([p(4,0),p(4,4),p(7,4)],tc,.35,0)+F([p(0,4),p(4,4),p(4,7)],tc,.35,0)+F([p(0,4),p(0,7),p(4,7)],tc,.35,0)+
-   '<path d="M'+p(4,0)+'L'+p(7,4)+'M'+p(0,4)+'L'+p(4,7)+'" stroke="'+tc+'" stroke-width="2" fill="none"/><path d=
+  var g2='<g class="cf" style="animation-delay:8.6s">'+P([p(0,0),p(7,0),p(7,7),p(0,7)],'z','#f3eeff',99,3)+'<path d="M'+[p(0,0),p(7,0),p(7,7),p(0,7)].join('L')+'Z" fill="none" stroke="
