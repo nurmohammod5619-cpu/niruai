@@ -26,3 +26,9 @@
 @keyframes clpulse{50%{box-shadow:0 0 0 8px #e879f933}}
 #clsetup .mic{width:54px;height:54px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%}
 #clsetup .crow{align-items:center}
+
+#cls #clctl button{width:48px;height:48px;min-width:0;padding:0;border-radius:50%;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.2);color:#fff;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+#cls #clctl button.main{width:64px;height:64px;background:linear-gradient(135deg,#ff4fa8,#b43cff);border:0;box-shadow:0 6px 22px #e91e9a66;color:#fff}
+#cls #clctl button.on{background:#e879f9;color:#12082a}
+#cls #clteacher.talk{animation:clbob .5s ease-in-out infinite alternate;box-shadow:0 0 24px #e879f977;border-color:#e879f9}
+@keyframes clbob{to{transform:translateY(-4px)}}
