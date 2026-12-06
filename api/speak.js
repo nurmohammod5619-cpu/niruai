@@ -37,10 +37,8 @@ module.exports = async (req, res) => {
   const text = clean(body && body.text);
   if (!text) return res.status(400).json({ error: "No text to read." });
 
-  const payload = { text, format: "mp3", latency: "balanced" };
-  const reqVoice = body && typeof body.voice_id === "string" && /^[a-f0-9]{32}$/i.test(body.voice_id) ? body.voice_id : "";
-  const voiceId = reqVoice || process.env.FISH_VOICE_ID;
-  if (voiceId) payload.reference_id = voiceId;
+  const payload = { text, format: "mp3", latency: "balanced", temperature: 0.5, top_p: 0.7 };
+  if (process.env.FISH_VOICE_ID) payload.reference_id = process.env.FISH_VOICE_ID;
 
   try {
     const r = await fetch(FISH_URL, {
