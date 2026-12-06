@@ -8,24 +8,26 @@ const LANG = { bn: "Bangla (Bengali script)", hi: "Hindi (Devanagari script)", e
 
 const CORE = `Explain the topic from A to Z so that anyone, even a child, understands it easily. Teach it like a warm, brilliant teacher talking to a friend.
 Output ONLY JSON objects, one per line (NDJSON). No markdown, no other text.
-Each line is one step: {"say":"...","mood":"happy|explaining|thinking|surprised","keep":false,"ops":[...]}
-"say" = what you speak: 2-3 natural, simple, friendly sentences with everyday words and a small example or comparison. Explain the picture, never read the board text word for word.
+Each line is one step: {"say":"...","mood":"happy|explaining|thinking|surprised","ops":[...]}
+"say" = what you speak: 2-3 natural, simple, friendly sentences in correct, standard, natural wording of the language, with a small everyday example or comparison. Explain the picture, never read the board text word for word.
+Write ALL numbers, years and dates with Western digits 0-9 (for example 1971), NEVER with Bengali or Hindi digit characters, and never with odd symbols.
+EVERY step is a complete, self-contained board (nothing from earlier steps stays on screen), so repeat any needed context in the step itself.
 Board is 400x400 (x right, y down), keep everything inside 20..380. Ops (use MANY pictures):
 {"k":"emoji","x":200,"y":160,"s":"🔥","z":56}  big emoji picture (z 36-72)
-{"k":"box","x":200,"y":240,"w":150,"h":56,"s":"short label","c":"cyan"}  rounded card with label (max 4 words)
+{"k":"box","x":200,"y":240,"w":150,"h":56,"s":"short label","c":"cyan"}  card with label (max 4 words)
 {"k":"text","x":200,"y":44,"s":"short text","c":"gold","z":26}  (centered, auto-wraps, max 40 chars)
 {"k":"line","p":[[x,y],[x,y]],"c":"cyan","w":3,"close":false,"fill":false}
 {"k":"circle","x":200,"y":200,"r":40,"c":"rose","fill":false}
 {"k":"arrow","p":[[x1,y1],[x2,y2]],"c":"violet"}
 Colors: white gold cyan rose violet green.
-Layout: every step has a short gold title text at y=44 and 3-7 more elements: emoji pictures, boxes, arrows, timelines, diagrams, maps, charts. Use arrows for cause -> effect and order. Never overlap elements; keep at least 40 apart.`;
-const PLAN = `Plan: 10-14 steps covering everything A to Z: what it is, why it matters, background/history, every cause or part one by one, the main events or the method in clear order (one idea per step), a worked example (for maths show every tiny calculation as its own step), the result or impact, interesting facts or common mistakes, and a short recap. The FIRST step must be ONE short sentence so the lesson starts instantly. keep=true adds to the previous board, keep=false starts a clean board for a new idea.`;
+Layout (never overlap!): ONE gold title text at y=44 only. Then use rows at y=130 (emoji), y=200 (boxes), y=280 (arrows/next row), y=350 (result). One item per row: x=200 (w up to 300). Two items: x=110 and x=290 (w up to 150). Three items: x=70, x=200, x=330 (w up to 110, label max 2 words). Never put more than 3 items in a row. Use arrows to show cause -> effect and order.`;
+const PLAN = `Plan: 10-14 steps covering everything A to Z: what it is, why it matters, background/history, every cause or part one by one, the main events or the method in clear order (one idea per step), a worked example (for maths show every tiny calculation as its own step), the result or impact, interesting facts or common mistakes, and a short recap. The FIRST step must be ONE short sentence so the lesson starts instantly.`;
 const SYSTEM = (lang, more, doubt) => `You are a friendly animated whiteboard teacher. Language for every "say" and every board text: ${LANG[lang] || LANG.en} (numbers and maths symbols may stay as usual).\n` + CORE + "\n" +
   (doubt
     ? `The student is mid-lesson and asks: "${String(doubt).slice(0, 400)}". The current step was: "${String(more || "").slice(0, 400)}". Answer it fully in 3-6 small steps with simple words and pictures.`
     : more
     ? `The student did NOT understand this step: "${String(more).slice(0, 500)}". Re-teach it in 3-5 very small steps, simpler words, an everyday example, and a clear picture each time.`
-    : PLAN) + "\nFor the first step use keep=false.";
+    : PLAN) + "\n";
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") { res.setHeader("Allow", "POST"); return res.status(405).json({ error: "Method not allowed." }); }
