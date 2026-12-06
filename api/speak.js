@@ -3,10 +3,13 @@
 //   FISH_API_KEY   (required)  your Fish Audio API key
 //   FISH_VOICE_ID  (optional)  your cloned voice ID; if empty, Fish's default voice is used
 //   FISH_VOICE_ID_BN / _HI / _EN (optional) a different voice per language (used by the Classroom)
+//   FISH_VOICE_ID_F (optional) female voice (Nira teacher); FISH_VOICE_ID_F_BN / _HI / _EN per language
 //   FISH_MODEL     (optional)  default "s2.1-pro-free" (free model per Fish docs)
 
 const FISH_URL = "https://api.fish.audio/v1/tts";
 const MODEL = process.env.FISH_MODEL || "s2.1-pro-free";
+const MALE_ID = "1c52ade4263e40bda2fe75292413b59a";   // Niro AI (male)
+const FEMALE_ID = "4a8b45adecfd4e98819f1024baa430ef"; // Nira AI (female)
 const MAX_CHARS = 1500; // keeps free usage small
 
 function clean(t) {
@@ -40,7 +43,10 @@ module.exports = async (req, res) => {
 
   const payload = { text, format: "mp3", latency: "balanced", temperature: 0.5, top_p: 0.7 };
   const lg = String((body && body.lang) || "").toUpperCase();
-  const vid = (lg && process.env["FISH_VOICE_ID_" + lg]) || process.env.FISH_VOICE_ID || String((body && body.voice_id) || "").replace(/[^a-zA-Z0-9]/g, "").slice(0, 64);
+  const fem = body && body.gender === "f";
+  const vid = fem
+    ? ((lg && process.env["FISH_VOICE_ID_F_" + lg]) || process.env.FISH_VOICE_ID_F || FEMALE_ID)
+    : ((lg && process.env["FISH_VOICE_ID_" + lg]) || process.env.FISH_VOICE_ID || MALE_ID);
   if (vid) payload.reference_id = vid;
 
   try {
