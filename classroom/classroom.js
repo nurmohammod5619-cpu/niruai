@@ -118,7 +118,7 @@ function bnW(n){if(n<100)return BW[n];if(n<1000){var h=Math.floor(n/100),r=n%100
  return String(n).split('').map(function(d){return BW[+d]}).join(' ')}
 var BD='০১২৩৪৫৬৭৮৯';
 function toWest(s){return String(s).replace(/[০-৯]/g,function(d){return BD.indexOf(d)})}
-function disp(s){s=String(s==null?'':s).replace(/[\u09F2-\u09FA]/g,'');return lang==='bn'?s.replace(/[0-9]/g,function(d){return BD[+d]}):s}
+function disp(s){return toWest(String(s==null?'':s).replace(/[\u09F2-\u09FA]/g,''))}
 function speech(s){s=String(s==null?'':s);if(!/[\u0980-\u09FF]/.test(s))return s;s=toWest(s).replace(/[\u09F2-\u09FA]/g,'');
  s=s.replace(/(\d+)\.(\d+)/g,function(m,a,b){return bnW(+a)+' দশমিক '+b.split('').map(function(d){return BW[+d]}).join(' ')});
  s=s.replace(/(\d{1,3}(?:,\d{3})+)/g,function(m){return m.replace(/,/g,'')});
