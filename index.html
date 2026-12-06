@@ -510,12 +510,12 @@ const NIRU_VOICE_ID = "1c52ade4263e40bda2fe75292413b59a"; // Fish Audio cloned v
 function speechChunks(t) {
   t = String(t).replace(/```[\s\S]*?```/g, " code block. ").replace(/[*#`_>]/g, "").replace(/\s+/g, " ").trim();
   const sents = t.match(/[^.!?\u0964\n]+[.!?\u0964]*\s*/g) || [t], out = []; let cur = "";
-  for (const s of sents) { const lim = out.length ? 260 : 80; if (cur && (cur + s).length > lim) { out.push(cur.trim()); cur = s; } else cur += s; }
+  for (const s of sents) { const lim = out.length ? 320 : 150; if (cur && (cur + s).length > lim) { out.push(cur.trim()); cur = s; } else cur += s; }
   if (cur.trim()) out.push(cur.trim());
   return out.slice(0, 14);
 }
 async function ttsUrl(text) {
-  const res = await fetch("/api/speak", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, voice_id: NIRU_VOICE_ID }) });
+  const res = await fetch("/api/speak", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: (window.NiruSpeech ? NiruSpeech(text) : text), voice_id: NIRU_VOICE_ID }) });
   if (!res.ok) { let m = ""; try { m = (await res.json()).error; } catch (_) {} throw new Error(m || ("voice " + res.status)); }
   return URL.createObjectURL(await res.blob());
 }
