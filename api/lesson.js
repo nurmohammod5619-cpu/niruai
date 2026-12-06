@@ -49,7 +49,7 @@ module.exports = async (req, res) => {
     if (r.ok) break;
     const d = await r.json().catch(() => ({}));
     lastErr = "AI provider error " + r.status + ": " + ((d.error && d.error.message) || "");
-    if (![400, 403, 404].includes(r.status)) break;
+    if (![400, 403, 404, 413, 429].includes(r.status)) break;
     r = null;
   }
   if (!r) return res.status(502).json({ error: lastErr || "No working model." });
