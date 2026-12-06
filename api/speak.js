@@ -2,6 +2,7 @@
 // Secrets live ONLY in Vercel Environment Variables:
 //   FISH_API_KEY   (required)  your Fish Audio API key
 //   FISH_VOICE_ID  (optional)  your cloned voice ID; if empty, Fish's default voice is used
+//   FISH_VOICE_ID_BN / _HI / _EN (optional) a different voice per language (used by the Classroom)
 //   FISH_MODEL     (optional)  default "s2.1-pro-free" (free model per Fish docs)
 
 const FISH_URL = "https://api.fish.audio/v1/tts";
@@ -38,7 +39,9 @@ module.exports = async (req, res) => {
   if (!text) return res.status(400).json({ error: "No text to read." });
 
   const payload = { text, format: "mp3", latency: "balanced", temperature: 0.5, top_p: 0.7 };
-  if (process.env.FISH_VOICE_ID) payload.reference_id = process.env.FISH_VOICE_ID;
+  const lg = String((body && body.lang) || "").toUpperCase();
+  const vid = (lg && process.env["FISH_VOICE_ID_" + lg]) || process.env.FISH_VOICE_ID || String((body && body.voice_id) || "").replace(/[^a-zA-Z0-9]/g, "").slice(0, 64);
+  if (vid) payload.reference_id = vid;
 
   try {
     const r = await fetch(FISH_URL, {
