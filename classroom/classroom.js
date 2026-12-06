@@ -64,7 +64,7 @@ var C={white:'#f3eeff',gold:'#fbbf24',cyan:'#22d3ee',rose:'#fb7185',violet:'#a78
 function n(v){return Math.max(0,Math.min(400,+v||0))}
 function esc(s){return String(s==null?'':s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
 function wrap(s,size){var max=Math.max(6,Math.floor(340/(size*.52))),w=String(s).split(/\s+/),L=[],c='';w.forEach(function(x){if(c&&(c+' '+x).length>max){L.push(c);c=x}else c=c?c+' '+x:x});if(c)L.push(c);return L.slice(0,3)}
-function txtBlock(x,y,s,c,size,d){var L=wrap(s,size),o='';L.forEach(function(l,i){o+=T(x,y+i*size*1.25,esc(l),c,size,d)});return o}
+function txtBlock(x,y,s,c,size,d){var L=wrap(s,size),o='';L.forEach(function(l,i){o+=T(x,y+i*size*1.25,esc(disp(l)),c,size,d)});return o}
 function opsSvg(list,d){var o='';(list||[]).slice(0,18).forEach(function(p){if(!p)return;var c=C[p.c]||C.white,pts=(p.p||[]).slice(0,40).map(function(q){return [n(q[0]),n(q[1])]});d+=.5;
  if(p.k==='text'){o+=txtBlock(n(p.x),n(p.y),String(p.s).slice(0,44),c,Math.max(13,Math.min(40,+p.z||24)),d)}
  else if(p.k==='emoji'){var z=Math.max(30,Math.min(80,+p.z||52));o+='<text class="cx" x="'+n(p.x)+'" y="'+(n(p.y)+z*.35)+'" font-size="'+z+'" text-anchor="middle" style="animation-delay:'+d+'s;font-family:\'Noto Color Emoji\',\'Apple Color Emoji\',\'Segoe UI Emoji\',sans-serif">'+esc(String(p.s).slice(0,4))+'</text>'}
@@ -73,7 +73,7 @@ function opsSvg(list,d){var o='';(list||[]).slice(0,18).forEach(function(p){if(!
  else if(p.k==='circle'){var x=n(p.x),y=n(p.y),r=Math.max(3,Math.min(180,+p.r||30));if(p.fill)o+='<circle class="cf" cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" fill-opacity=".22" style="animation-delay:'+d+'s"/>';o+='<path class="cd" pathLength="1" d="M'+(x-r)+' '+y+'a'+r+' '+r+' 0 1 0 '+2*r+' 0a'+r+' '+r+' 0 1 0 '+(-2*r)+' 0" stroke="'+c+'" stroke-width="3" style="animation-delay:'+d+'s"/>'}
  else if(p.k==='arrow'&&pts.length>1){var a=pts[0],b=pts[1],ang=Math.atan2(b[1]-a[1],b[0]-a[0]),h1=[b[0]-12*Math.cos(ang-.5),b[1]-12*Math.sin(ang-.5)],h2=[b[0]-12*Math.cos(ang+.5),b[1]-12*Math.sin(ang+.5)];o+=P([a,b],'o',c,d,3,.6)+P([h1,b,h2],'o',c,d+.4,3,.3)}});
  return o}
-function aiSvg(steps,i){var j=i;while(j>0&&steps[j].keep)j--;var o='';for(var k=j;k<=i;k++)o+=k<i?'<g class="cst">'+opsSvg(steps[k].ops,0)+'</g>':opsSvg(steps[k].ops,.1);return svg(o)}
+function aiSvg(steps,i){return svg(opsSvg(steps[i].ops,.1))}
 
 
 // ---------- state ----------
@@ -100,6 +100,22 @@ function ensureT(){var el=$('teacher');if(!el)return null;if(real)return real;
  if(typeof NiruCharacter!=='undefined'){try{real=NiruCharacter.create(el,{character:who,assets:'classroom/teachers/',ignoreReduceMotion:true});return real}catch(e){}}
  if(!el.firstChild){var im=document.createElement('img');im.src=img(who);im.style.cssText='width:100%;height:100%;object-fit:cover;object-position:top';el.appendChild(im)}return null}
 var teacher={setTalking:function(v){var tc=$('teacher');if(tc)tc.classList.toggle('talk',!!v);var r=ensureT();if(r)try{r.setTalking(v)}catch(e){}},setExpression:function(v){var r=ensureT();if(r)try{r.setExpression(v)}catch(e){}},setCharacter:function(v){var r=ensureT();if(r)try{r.setCharacter(v)}catch(e){}else{var el=$('teacher');if(el){el.innerHTML='';ensureT()}}},attachAudio:function(a){var r=ensureT();if(r)r.attachAudio(a);else throw 0}};
+
+var BW='শূন্য এক দুই তিন চার পাঁচ ছয় সাত আট নয় দশ এগারো বারো তেরো চৌদ্দ পনেরো ষোলো সতেরো আঠারো ঊনিশ বিশ একুশ বাইশ তেইশ চব্বিশ পঁচিশ ছাব্বিশ সাতাশ আটাশ ঊনত্রিশ ত্রিশ একত্রিশ বত্রিশ তেত্রিশ চৌত্রিশ পঁয়ত্রিশ ছত্রিশ সাঁইত্রিশ আটত্রিশ ঊনচল্লিশ চল্লিশ একচল্লিশ বিয়াল্লিশ তেতাল্লিশ চুয়াল্লিশ পঁয়তাল্লিশ ছেচল্লিশ সাতচল্লিশ আটচল্লিশ ঊনপঞ্চাশ পঞ্চাশ একান্ন বায়ান্ন তিপ্পান্ন চুয়ান্ন পঞ্চান্ন ছাপ্পান্ন সাতান্ন আটান্ন ঊনষাট ষাট একষট্টি বাষট্টি তেষট্টি চৌষট্টি পঁয়ষট্টি ছেষট্টি সাতষট্টি আটষট্টি ঊনসত্তর সত্তর একাত্তর বাহাত্তর তিয়াত্তর চুয়াত্তর পঁচাত্তর ছিয়াত্তর সাতাত্তর আটাত্তর ঊনআশি আশি একাশি বিরাশি তিরাশি চুরাশি পঁচাশি ছিয়াশি সাতাশি অষ্টাশি ঊননব্বই নব্বই একানব্বই বিরানব্বই তিরানব্বই চুরানব্বই পঁচানব্বই ছিয়ানব্বই সাতানব্বই আটানব্বই নিরানব্বই'.split(' ');
+function bnW(n){if(n<100)return BW[n];if(n<1000){var h=Math.floor(n/100),r=n%100;return BW[h]+'শো'+(r?' '+BW[r]:'')}
+ if(n>=1100&&n<2000){var h2=Math.floor(n/100),r2=n%100;return BW[h2]+'শো'+(r2?' '+BW[r2]:'')}
+ if(n<100000){var t=Math.floor(n/1000),r3=n%1000;return BW[t]+' হাজার'+(r3?' '+bnW(r3):'')}
+ if(n<10000000){var l=Math.floor(n/100000),r4=n%100000;return BW[l]+' লাখ'+(r4?' '+bnW(r4):'')}
+ return String(n).split('').map(function(d){return BW[+d]}).join(' ')}
+var BD='০১২৩৪৫৬৭৮৯';
+function toWest(s){return String(s).replace(/[০-৯]/g,function(d){return BD.indexOf(d)})}
+function disp(s){s=String(s==null?'':s).replace(/[\u09F2-\u09FA]/g,'');return lang==='bn'?s.replace(/[0-9]/g,function(d){return BD[+d]}):s}
+function speech(s){s=String(s==null?'':s);if(!/[\u0980-\u09FF]/.test(s))return s;s=toWest(s).replace(/[\u09F2-\u09FA]/g,'');
+ s=s.replace(/(\d+)\.(\d+)/g,function(m,a,b){return bnW(+a)+' দশমিক '+b.split('').map(function(d){return BW[+d]}).join(' ')});
+ s=s.replace(/(\d{1,3}(?:,\d{3})+)/g,function(m){return m.replace(/,/g,'')});
+ s=s.replace(/\d+/g,function(m){return m.length>7?m.split('').map(function(d){return BW[+d]}).join(' '):bnW(+m)});
+ return s.replace(/%/g,' শতাংশ').replace(/\s+/g,' ').trim()}
+window.NiruSpeech=speech;
 var prog=$('prog');
 function txt(s){return s?(s.say||s[lang]||s.en||''):''}
 function sceneSvg(i){return S[i].g?S[i].g():aiSvg(S,i)}
@@ -121,7 +137,7 @@ function setup(p){var u=UI[lang],el=$('setup');if(!el)return;
 function listen(done,status){var r=new SR(),fin='';r.lang=LC[lang];r.interimResults=true;r.onresult=function(e){var t='';for(var i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;fin=t;status(t)};r.onend=function(){done(fin)};r.onerror=function(){};try{r.start()}catch(e){done('')}return r}
 // ---- streaming lesson: first step starts as soon as it arrives
 function lessonPrompt(l,more,doubt){var N={bn:"Bangla (Bengali script)",hi:"Hindi (Devanagari script)",en:"English"}[l]||"English";
- return "You are a friendly animated whiteboard teacher. Language for every say and every board text: "+N+".\n"+"Explain the topic from A to Z so that anyone, even a child, understands it easily. Teach it like a warm, brilliant teacher talking to a friend.\nOutput ONLY JSON objects, one per line (NDJSON). No markdown, no other text.\nEach line is one step: {\"say\":\"...\",\"mood\":\"happy|explaining|thinking|surprised\",\"keep\":false,\"ops\":[...]}\n\"say\" = what you speak: 2-3 natural, simple, friendly sentences with everyday words and a small example or comparison. Explain the picture, never read the board text word for word.\nBoard is 400x400 (x right, y down), keep everything inside 20..380. Ops (use MANY pictures):\n{\"k\":\"emoji\",\"x\":200,\"y\":160,\"s\":\"\ud83d\udd25\",\"z\":56}  big emoji picture (z 36-72)\n{\"k\":\"box\",\"x\":200,\"y\":240,\"w\":150,\"h\":56,\"s\":\"short label\",\"c\":\"cyan\"}  rounded card with label (max 4 words)\n{\"k\":\"text\",\"x\":200,\"y\":44,\"s\":\"short text\",\"c\":\"gold\",\"z\":26}  (centered, auto-wraps, max 40 chars)\n{\"k\":\"line\",\"p\":[[x,y],[x,y]],\"c\":\"cyan\",\"w\":3,\"close\":false,\"fill\":false}\n{\"k\":\"circle\",\"x\":200,\"y\":200,\"r\":40,\"c\":\"rose\",\"fill\":false}\n{\"k\":\"arrow\",\"p\":[[x1,y1],[x2,y2]],\"c\":\"violet\"}\nColors: white gold cyan rose violet green.\nLayout: every step has a short gold title text at y=44 and 3-7 more elements: emoji pictures, boxes, arrows, timelines, diagrams, maps, charts. Use arrows for cause -> effect and order. Never overlap elements; keep at least 40 apart."+"\n"+(doubt?"The student is mid-lesson and asks: \""+String(doubt).slice(0,300)+"\". Current step: \""+String(more||"").slice(0,300)+"\". Answer it fully in 3-6 small steps with pictures.":more?"The student did NOT understand this step: \""+String(more).slice(0,400)+"\". Re-teach it in 3-5 very small simple steps with pictures.":"Plan: 10-14 steps covering everything A to Z: what it is, why it matters, background/history, every cause or part one by one, the main events or the method in clear order (one idea per step), a worked example (for maths show every tiny calculation as its own step), the result or impact, interesting facts or common mistakes, and a short recap. The FIRST step must be ONE short sentence so the lesson starts instantly. keep=true adds to the previous board, keep=false starts a clean board for a new idea.")}
+ return "You are a friendly animated whiteboard teacher. Language for every say and every board text: "+N+".\n"+"Explain the topic from A to Z so that anyone, even a child, understands it easily. Teach it like a warm, brilliant teacher talking to a friend.\nOutput ONLY JSON objects, one per line (NDJSON). No markdown, no other text.\nEach line is one step: {\"say\":\"...\",\"mood\":\"happy|explaining|thinking|surprised\",\"ops\":[...]}\n\"say\" = what you speak: 2-3 natural, simple, friendly sentences in correct, standard, natural wording of the language, with a small everyday example or comparison. Explain the picture, never read the board text word for word.\nWrite ALL numbers, years and dates with Western digits 0-9 (for example 1971), NEVER with Bengali or Hindi digit characters, and never with odd symbols.\nEVERY step is a complete, self-contained board (nothing from earlier steps stays on screen), so repeat any needed context in the step itself.\nBoard is 400x400 (x right, y down), keep everything inside 20..380. Ops (use MANY pictures):\n{\"k\":\"emoji\",\"x\":200,\"y\":160,\"s\":\"\ud83d\udd25\",\"z\":56}  big emoji picture (z 36-72)\n{\"k\":\"box\",\"x\":200,\"y\":240,\"w\":150,\"h\":56,\"s\":\"short label\",\"c\":\"cyan\"}  card with label (max 4 words)\n{\"k\":\"text\",\"x\":200,\"y\":44,\"s\":\"short text\",\"c\":\"gold\",\"z\":26}  (centered, auto-wraps, max 40 chars)\n{\"k\":\"line\",\"p\":[[x,y],[x,y]],\"c\":\"cyan\",\"w\":3,\"close\":false,\"fill\":false}\n{\"k\":\"circle\",\"x\":200,\"y\":200,\"r\":40,\"c\":\"rose\",\"fill\":false}\n{\"k\":\"arrow\",\"p\":[[x1,y1],[x2,y2]],\"c\":\"violet\"}\nColors: white gold cyan rose violet green.\nLayout (never overlap!): ONE gold title text at y=44 only. Then use rows at y=130 (emoji), y=200 (boxes), y=280 (arrows/next row), y=350 (result). One item per row: x=200 (w up to 300). Two items: x=110 and x=290 (w up to 150). Three items: x=70, x=200, x=330 (w up to 110, label max 2 words). Never put more than 3 items in a row. Use arrows to show cause -> effect and order."+"\n"+(doubt?"The student is mid-lesson and asks: \""+String(doubt).slice(0,300)+"\". Current step: \""+String(more||"").slice(0,300)+"\". Answer it fully in 3-6 small steps with pictures.":more?"The student did NOT understand this step: \""+String(more).slice(0,400)+"\". Re-teach it in 3-5 very small simple steps with pictures.":"Plan: 10-14 steps covering everything A to Z: what it is, why it matters, background/history, every cause or part one by one, the main events or the method in clear order (one idea per step), a worked example (for maths show every tiny calculation as its own step), the result or impact, interesting facts or common mistakes, and a short recap. The FIRST step must be ONE short sentence so the lesson starts instantly.")}
 function makeFeed(onStep){var depth=0,inS=false,esc=false,cur='';return function(t){for(var i=0;i<t.length;i++){var ch=t[i];if(depth===0&&ch!=='{')continue;cur+=ch;if(inS){if(esc)esc=false;else if(ch==='\\')esc=true;else if(ch==='"')inS=false;continue}if(ch==='"')inS=true;else if(ch==='{')depth++;else if(ch==='}'){depth--;if(depth===0){try{var o=JSON.parse(cur);if(o.steps&&o.steps.length)o.steps.forEach(onStep);else if(o.say)onStep(o)}catch(e){}cur=''}}}}}
 function readBody(r,feed){var ct=r.headers.get('content-type')||'';
  if(ct.indexOf('json')>=0&&ct.indexOf('ndjson')<0)return r.json().then(function(d){feed(d.reply||JSON.stringify(d))});
@@ -141,11 +157,11 @@ function stream(body,at){var my=++sid,got=0;streaming=true;tail=at-1;waiting=fal
 function finish(){playing=false;teacher.setTalking(false);setPlay('redo')}
 function begin(){$('s').hidden=false;buildProg();playing=true;paused=false;setPlay('pause');if(window.speechSynthesis)speechSynthesis.getVoices();go(0)}
 // ---- voice: prefetch audio for upcoming steps so speech starts instantly
-function fetchAudio(s){if(!s._a){s._a=fetch('/api/speak',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:txt(s),voice_id:(typeof NIRU_VOICE_ID!=='undefined'?NIRU_VOICE_ID:undefined)})}).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){return URL.createObjectURL(b)});s._a.catch(function(){})}return s._a}
+function fetchAudio(s){if(!s._a){s._a=fetch('/api/speak',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:speech(txt(s)),voice_id:(typeof NIRU_VOICE_ID!=='undefined'?NIRU_VOICE_ID:undefined)})}).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){return URL.createObjectURL(b)});s._a.catch(function(){})}return s._a}
 function warm(i){if(!netOK||location.protocol==='file:')return;for(var k=i;k<=i+2&&k<S.length;k++)fetchAudio(S[k])}
 function voice(){var v=speechSynthesis.getVoices();return v.filter(function(x){return x.lang.toLowerCase().indexOf(lang)===0})[0]||null}
 function stopSpeech(){clearTimeout(timer);if(audio){audio.onended=audio.onerror=null;audio.pause();audio=null}try{speechSynthesis.cancel()}catch(e){}teacher.setTalking(false)}
-function render(){var s=S[idx];if(!s)return;$('stage').innerHTML=sceneSvg(idx);$('stage').classList.toggle('cpaused',paused);$('cap').textContent=txt(s);teacher.setExpression(ex(s));
+function render(){var s=S[idx];if(!s)return;$('stage').innerHTML=sceneSvg(idx);$('stage').classList.toggle('cpaused',paused);$('cap').textContent=disp(txt(s));teacher.setExpression(ex(s));
  Array.prototype.forEach.call(prog.children,function(e,i){e.className=i<idx?'on':i===idx?'cur':''})}
 function go(i){if(!S.length)return;tok++;stopSpeech();idx=Math.max(0,Math.min(S.length-1,i));render();warm(idx);if(playing)speak()}
 function done(my){if(my!==tok)return;teacher.setTalking(false);timer=setTimeout(function(){if(my!==tok||!playing)return;
@@ -154,7 +170,7 @@ function done(my){if(my!==tok)return;teacher.setTalking(false);timer=setTimeout(
 function speakDevice(my,text){var v=window.speechSynthesis&&voice(),fb=Math.max(5000,text.length*75);teacher.setTalking(true);
  if(!v){timer=setTimeout(function(){done(my)},fb);return}
  var u=new SpeechSynthesisUtterance(text);u.voice=v;u.lang=v.lang;u.rate=.98;u.onend=function(){done(my)};u.onerror=function(){timer=setTimeout(function(){done(my)},1200)};speechSynthesis.speak(u)}
-function speak(){var my=tok,s=S[idx],text=txt(s);
+function speak(){var my=tok,s=S[idx],text=speech(txt(s));
  if(!netOK||location.protocol==='file:')return speakDevice(my,text);
  fetchAudio(s).then(function(url){if(my!==tok)return;var a=new Audio(url);audio=a;a.onplaying=function(){teacher.setTalking(true)};a.onpause=function(){teacher.setTalking(false)};a.onended=function(){done(my)};a.onerror=function(){speakDevice(my,text)};return a.play().catch(function(){speakDevice(my,text)})}).catch(function(){netOK=false;if(my===tok)speakDevice(my,text)})}
 $('play').onclick=function(){
@@ -170,7 +186,7 @@ $('more').onclick=function(){ask({q:q,lang:lang,more:txt(S[idx])})};
 $('mic').onclick=function(){var u=UI[lang];if(!SR){$('cap').textContent=u.nomic;return}
  if(rec){rec.stop();return}
  playing=false;stopSpeech();$('mic').classList.add('on');$('cap').textContent=u.lis;teacher.setExpression('thinking');
- rec=listen(function(t){rec=null;$('mic').classList.remove('on');if(t)ask({q:q,lang:lang,doubt:t,more:txt(S[idx])});else{$('cap').textContent=txt(S[idx])}},function(t){$('cap').textContent=u.lis+' '+t})};
+ rec=listen(function(t){rec=null;$('mic').classList.remove('on');if(t)ask({q:q,lang:lang,doubt:t,more:txt(S[idx])});else{$('cap').textContent=disp(txt(S[idx]))}},function(t){$('cap').textContent=u.lis+' '+t})};
 document.addEventListener('visibilitychange',function(){if(document.hidden&&playing)$('play').click()});
 window.NiruClass={setup:function(p){setup(p||1)}};
 })();
