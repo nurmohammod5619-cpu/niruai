@@ -497,7 +497,7 @@ function addActions(d, text, last) {
   r.innerHTML = b("copy", "Copy") + b("speak", "Read aloud") + b("save", "Save to Creations") + (last ? b("regen", "Regenerate", "rg") : "") + b("share", "Share");
   d.insertBefore(r, d.querySelector(".time"));
 }
-let niruAudio = null;
+let niruAudio = null, niruSeq = null;
 function speakDevice(t, b) {
   if (!window.speechSynthesis) { b.classList.remove("on"); return toast("Read aloud isn't supported here"); }
   const u = new SpeechSynthesisUtterance(t.replace(/```[\s\S]*?```/g, " code block. ").replace(/[*#`_]/g, ""));
@@ -505,22 +505,39 @@ function speakDevice(t, b) {
   u.onend = u.onerror = () => b.classList.remove("on"); b.classList.add("on"); speechSynthesis.speak(u);
 }
 const NIRU_VOICE_ID = "1c52ade4263e40bda2fe75292413b59a"; // Fish Audio cloned voice
+
+/* fast voice: split text, fetch next chunks while the current one plays */
+function speechChunks(t) {
+  t = String(t).replace(/```[\s\S]*?```/g, " code block. ").replace(/[*#`_>]/g, "").replace(/\s+/g, " ").trim();
+  const sents = t.match(/[^.!?\u0964\n]+[.!?\u0964]*\s*/g) || [t], out = []; let cur = "";
+  for (const s of sents) { const lim = out.length ? 260 : 80; if (cur && (cur + s).length > lim) { out.push(cur.trim()); cur = s; } else cur += s; }
+  if (cur.trim()) out.push(cur.trim());
+  return out.slice(0, 14);
+}
+async function ttsUrl(text) {
+  const res = await fetch("/api/speak", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, voice_id: NIRU_VOICE_ID }) });
+  if (!res.ok) { let m = ""; try { m = (await res.json()).error; } catch (_) {} throw new Error(m || ("voice " + res.status)); }
+  return URL.createObjectURL(await res.blob());
+}
+async function playSeq(chunks, seq, onAudio) {
+  const urls = []; const get = i => urls[i] || (urls[i] = ttsUrl(chunks[i]));
+  for (let i = 0; i < chunks.length; i++) {
+    if (seq.stop) return;
+    get(i); if (i + 1 < chunks.length) get(i + 1);
+    const url = await urls[i]; if (seq.stop) return;
+    const a = new Audio(url); seq.audio = a; if (onAudio) onAudio(a);
+    await new Promise((res, rej) => { a.onended = a.onpause = res; a.onerror = () => rej(new Error("audio")); a.play().catch(rej); });
+    URL.revokeObjectURL(url);
+  }
+}
 async function speak(t, b) {
-  if (niruAudio) { niruAudio.pause(); niruAudio = null; document.querySelectorAll(".act.on").forEach(x => x.classList.remove("on")); return; }
+  if (niruSeq) { niruSeq.stop = true; try { niruSeq.audio && niruSeq.audio.pause(); } catch (e) {} niruSeq = null; document.querySelectorAll(".act.on").forEach(x => x.classList.remove("on")); return; }
   if (window.speechSynthesis && speechSynthesis.speaking) { speechSynthesis.cancel(); return; }
   b.classList.add("on");
-  try {
-    const res = await fetch("/api/speak", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: t, voice_id: NIRU_VOICE_ID }) });
-    if (!res.ok) { let m = ""; try { m = (await res.json()).error; } catch (_) {} throw new Error(m || ("voice " + res.status)); }
-    const url = URL.createObjectURL(await res.blob());
-    const a = new Audio(url); niruAudio = a;
-    const done = () => { b.classList.remove("on"); if (niruAudio === a) niruAudio = null; URL.revokeObjectURL(url); };
-    a.onended = done; a.onerror = done;
-    await a.play();
-  } catch (e) {
-    niruAudio = null; b.classList.remove("on"); toast(String((e && e.message) || "Voice failed").slice(0, 90));
-    speakDevice(t, b); // fall back to the phone's built-in voice
-  }
+  const seq = { stop: false, audio: null }; niruSeq = seq;
+  try { await playSeq(speechChunks(t), seq, x => { niruAudio = x; }); }
+  catch (e) { if (!seq.stop) { toast(String((e && e.message) || "Voice failed").slice(0, 90)); speakDevice(t, b); } }
+  finally { if (niruSeq === seq) niruSeq = null; niruAudio = null; b.classList.remove("on"); }
 }
 function regen() {
   const ms = cur.messages; if (busy || ms.length < 2 || ms[ms.length - 1].role !== "assistant") return;
@@ -607,7 +624,7 @@ async function send() {
   const fail = m => { ai.d.remove(); cur.messages.pop(); saveChats(); if (m) { const e = document.createElement("div"); e.className = "err"; e.textContent = m; msgsEl.appendChild(e); toBottom(); } };
   try {
     const res = await fetch(NIRU_API, { method:"POST", headers:{ "Content-Type":"application/json" }, signal: ctrl.signal,
-      body: JSON.stringify({ messages: apiMessages(), stream:true, model: pref.model, effort: pref.effort, mode: pref.mode, user: user.name, space: cur.space || null }) });
+      body: JSON.stringify({ messages: apiMessages(), stream:true, model: pref.model, effort: pref.effort, mode: pref.mode, user: user.name, space: cur.space || null, call: !!call }) });
     if (!res.ok) {
       let serverMessage = "";
       try { const problem = await res.json(); serverMessage = problem?.error || problem?.message || ""; } catch (_) {}
@@ -772,20 +789,14 @@ function sayDevice(c, text) {
 }
 async function say(c, text) {
   c.int = false; vcState("speak", "Speaking\u2026 tap the circle to interrupt");
-  const done = new Promise(r => { c.skip = r; });
-  let url = "";
-  try {
-    const res = await fetch("/api/speak", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ text, voice_id: NIRU_VOICE_ID }) });
-    if (!res.ok) { let m = ""; try { m = (await res.json()).error; } catch (_) {} throw new Error(m || ("voice " + res.status)); }
-    url = URL.createObjectURL(await res.blob());
-    if (call !== c || !c.on || c.int) return;
-    const a = new Audio(url); c.audio = a; a.onended = a.onpause = a.onerror = () => c.skip && c.skip();
-    await a.play(); await done;
-  } catch (e) {
-    if (call !== c || !c.on || c.int) return;
+  const seq = { stop: false, audio: null };
+  c.skip = () => { seq.stop = true; try { seq.audio && seq.audio.pause(); } catch (e) {} };
+  try { await playSeq(speechChunks(text), seq, x => { c.audio = x; }); }
+  catch (e) {
+    if (call !== c || !c.on || c.int || seq.stop) return;
     toast(String((e && e.message) || "Voice failed").slice(0, 90));
     await sayDevice(c, text);
-  } finally { if (url) URL.revokeObjectURL(url); c.audio = null; c.skip = null; }
+  } finally { c.audio = null; c.skip = null; }
 }
 $("vcorb").onclick = () => {
   const c = call; if (!c) return;
