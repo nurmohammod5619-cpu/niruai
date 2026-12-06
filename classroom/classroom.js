@@ -17,14 +17,17 @@ var DEMO=[
 {ex:'happy',
  en:"Hi! Today we learn the most famous rule in geometry: the Pythagorean theorem. It is about a right triangle, a triangle with one square corner. The two short sides are a and b. The long side across from the corner is c.",
  bn:"আজ আমরা জ্যামিতির সবচেয়ে বিখ্যাত সূত্র শিখব: পিথাগোরাসের উপপাদ্য। এটি সমকোণী ত্রিভুজের জন্য, যার একটি কোণ ৯০ ডিগ্রি। ছোট দুই বাহু a আর b। সমকোণের বিপরীত লম্বা বাহুটি c, একে অতিভুজ বলে।",
+ hi:"नमस्ते! आज हम ज्यामिति का सबसे मशहूर नियम सीखेंगे: पाइथागोरस प्रमेय। यह समकोण त्रिभुज के लिए है, जिसमें एक कोना 90 डिग्री का होता है। दो छोटी भुजाएँ a और b हैं। समकोण के सामने वाली लंबी भुजा c है, इसे कर्ण कहते हैं।",
  g:function(){return svg(tri(90,300,220,170,.2)+T(200,335,'b','#22d3ee',26,2.2)+T(68,215,'a','#fb7185',26,2.6)+T(215,195,'c','#fbbf24',28,3)+T(200,60,'Right triangle','#a78bfa',20,.3)+T(200,88,'The long side c is the hypotenuse','#ab9dd0',14,.6))}},
 {ex:'explaining',
  en:"About two and a half thousand years ago, builders noticed a pattern while laying square tiles. Pythagoras, a Greek thinker, studied it and showed that it always works. That is why it carries his name.",
  bn:"প্রায় আড়াই হাজার বছর আগে নির্মাণকর্মীরা বর্গাকার টাইলস বসাতে গিয়ে একটি নিয়ম লক্ষ্য করেন। গ্রিক চিন্তাবিদ পিথাগোরাস তা নিয়ে কাজ করেন এবং দেখান যে নিয়মটি সবসময় সত্য। তাই এর নাম তাঁর নামে।",
+ hi:"लगभग ढाई हज़ार साल पहले कारीगरों ने चौकोर टाइलें बिछाते समय एक पैटर्न देखा। यूनानी विचारक पाइथागोरस ने इस पर काम किया और दिखाया कि यह नियम हमेशा सही होता है। इसीलिए इसका नाम उनके नाम पर है।",
  g:function(){return svg(grid(80,100,6,6,40,'#6d4fc2',.2)+P([[80,100],[320,340]],'o','#fbbf24',1.5,4,1.5)+T(200,60,'≈ 550 BC','#fbbf24',24,.3)+T(200,375,'Tiles · Pythagoras of Samos','#ab9dd0',15,2))}},
 {ex:'thinking',
  en:"Here is the pattern. Take a triangle with sides three and four. Build a square on each side. The small squares hold nine and sixteen tiles. The big square holds exactly twenty five. And nine plus sixteen is twenty five!",
  bn:"নিয়মটি দেখো। যে ত্রিভুজের বাহু ৩ আর ৪, তার প্রতিটি বাহুতে একটি করে বর্গ আঁকো। ছোট বর্গ দুটিতে ৯টি আর ১৬টি ঘর। বড় বর্গে ঠিক ২৫টি ঘর। আর ৯ যোগ ১৬ সমান ২৫!",
+ hi:"पैटर्न देखो। जिस त्रिभुज की भुजाएँ 3 और 4 हैं, उसकी हर भुजा पर एक वर्ग बनाओ। छोटे वर्गों में 9 और 16 खाने हैं। बड़े वर्ग में ठीक 25 खाने हैं। और 9 जमा 16 बराबर 25!",
  g:function(){var P0=[110,260],P1=[222,260],P2=[110,176];
   return svg(P([P0,P1,P2],'z','#f3eeff',.2,3)+
    F([P0,P1,[222,372],[110,372]],'#22d3ee',.18,1.2)+grid(110,260,4,4,28,'#22d3ee',1.2)+P([P0,P1,[222,372],[110,372]],'z','#22d3ee',1.2,3)+T(166,325,'16','#22d3ee',26,2.6)+
@@ -34,10 +37,12 @@ var DEMO=[
 {ex:'happy',
  en:"So in every right triangle, a squared plus b squared equals c squared. The squares on the two short sides together always match the square on the long side.",
  bn:"তাই প্রতিটি সমকোণী ত্রিভুজে a বর্গ যোগ b বর্গ সমান c বর্গ। দুই ছোট বাহুর বর্গের যোগফল সবসময় অতিভুজের বর্গের সমান।",
+ hi:"तो हर समकोण त्रिभुज में a का वर्ग जमा b का वर्ग बराबर c का वर्ग होता है। दोनों छोटी भुजाओं के वर्गों का जोड़ हमेशा कर्ण के वर्ग के बराबर होता है।",
  g:function(){return svg(T(200,170,'<tspan fill="#fb7185">a²</tspan> + <tspan fill="#22d3ee">b²</tspan> = <tspan fill="#fbbf24">c²</tspan>','#f3eeff',64,.4)+P([[60,205],[340,205]],'o','#a78bfa',1.4,4,1.5)+T(200,255,'The Pythagorean theorem','#ab9dd0',18,2)+T(200,290,'(short side)² + (short side)² = (long side)²','#6d4fc2',14,3))}},
 {ex:'thinking',
  en:"Why is it always true? Place four copies of the triangle inside a big square. A tilted square is left in the middle, with side c. Now slide the triangles into the corners. The leftover space becomes one square of a and one square of b. Same triangles, same leftover area. So c squared equals a squared plus b squared.",
  bn:"এটা কেন সবসময় সত্য? একটি বড় বর্গের ভেতরে ত্রিভুজের চারটি কপি বসাও। মাঝখানে c বাহুর একটি হেলানো বর্গ বাকি থাকে। এবার ত্রিভুজগুলো সরিয়ে নাও। বাকি জায়গা হয়ে যায় a-এর বর্গ আর b-এর বর্গ। ত্রিভুজ একই, তাই বাকি ক্ষেত্রফলও সমান। অর্থাৎ c বর্গ সমান a বর্গ যোগ b বর্গ।",
+ hi:"यह हमेशा सच क्यों है? एक बड़े वर्ग के अंदर त्रिभुज की चार प्रतिलिपियाँ रखो। बीच में भुजा c वाला एक तिरछा वर्ग बचता है। अब त्रिभुजों को कोनों में खिसका दो। बची जगह a का एक वर्ग और b का एक वर्ग बन जाती है। त्रिभुज वही हैं, इसलिए बचा क्षेत्रफल भी बराबर है। यानी c का वर्ग बराबर a का वर्ग जमा b का वर्ग।",
  g:function(){var u=28,ox=102,oy=50;function p(x,y){return [ox+x*u,oy+y*u]}
   var tc='#a78bfa',a1='';
   [[[0,0],[3,0],[0,4]],[[3,0],[7,0],[7,3]],[[7,3],[7,7],[4,7]],[[4,7],[0,7],[0,4]]].forEach(function(t,i){a1+=F(t.map(function(q){return p(q[0],q[1])}),tc,.35,.6+i*.5)+P(t.map(function(q){return p(q[0],q[1])}),'z',tc,.6+i*.5,2)});
@@ -50,11 +55,13 @@ var DEMO=[
 {ex:'explaining',
  en:"Let's solve one. A right triangle has short sides six and eight. Find c. Write the formula, then put in the numbers. Six squared is thirty six. Eight squared is sixty four. Together that is one hundred. So c squared is one hundred, and c is ten.",
  bn:"চলো একটি অঙ্ক করি। সমকোণী ত্রিভুজের ছোট দুই বাহু ৬ আর ৮। c বের করো। আগে সূত্রটি লেখো, তারপর সংখ্যা বসাও। ৬ এর বর্গ ৩৬। ৮ এর বর্গ ৬৪। যোগ করলে ১০০। তাই c বর্গ ১০০, আর c সমান ১০।",
+ hi:"चलो एक सवाल हल करें। एक समकोण त्रिभुज की छोटी भुजाएँ 6 और 8 हैं। c निकालो। पहले सूत्र लिखो, फिर संख्याएँ रखो। 6 का वर्ग 36। 8 का वर्ग 64। जोड़ने पर 100। इसलिए c का वर्ग 100, और c बराबर 10।",
  g:function(){return svg(tri(80,170,130,98,.2)+T(145,195,'8','#22d3ee',20,1.6)+T(60,125,'6','#fb7185',20,1.9)+T(168,110,'c = ?','#fbbf24',20,2.2,'start')+
   T(200,240,'c² = a² + b²','#f3eeff',22,3.2)+T(200,272,'c² = 6² + 8²','#f3eeff',22,5.2)+T(200,304,'c² = 36 + 64 = 100','#f3eeff',22,7.2)+T(200,350,'c = 10','#fbbf24',34,9.4))}},
 {ex:'happy',
  en:"Remember: in any right triangle, a squared plus b squared equals c squared. Builders, map apps and game designers use it every day. Great work today!",
  bn:"মনে রেখো: যেকোনো সমকোণী ত্রিভুজে a বর্গ যোগ b বর্গ সমান c বর্গ। নির্মাণকর্মী, ম্যাপ অ্যাপ আর গেম ডিজাইনাররা প্রতিদিন এটি ব্যবহার করেন। আজ খুব ভালো করেছ!",
+ hi:"याद रखो: किसी भी समकोण त्रिभुज में a का वर्ग जमा b का वर्ग बराबर c का वर्ग। कारीगर, मैप ऐप और गेम डिज़ाइनर इसे रोज़ इस्तेमाल करते हैं। आज बहुत अच्छा किया!",
  g:function(){return svg(T(200,150,'<tspan fill="#fb7185">a²</tspan> + <tspan fill="#22d3ee">b²</tspan> = <tspan fill="#fbbf24">c²</tspan>','#f3eeff',54,.3)+P([[140,250],[185,295],[270,205]],'o','#4ade80',.8,10,1)+T(200,350,'Lesson complete','#ab9dd0',18,1.8))}}
 ];
 
@@ -94,7 +101,7 @@ var I={
  mic:ic('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>')};
 var lang='bn',who='nira',S=[],q='',idx=0,playing=false,tok=0,timer=0,paused=false,netOK=true,audio=null,sid=0,streaming=false,tail=-1,waiting=false,rec=null,ps='pause';
 var vmode='';try{vmode=localStorage.getItem('niru-vmode')||''}catch(e){}
-function usePhone(){var m=vmode||'niru';return m==='phone'&&window.speechSynthesis&&lang!=='en'&&!!voice()}
+function usePhone(){return false}
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 var real=null;
 function img(k){return (window.NIRU_IMG&&NIRU_IMG[k+'-base.png'])||'classroom/teachers/'+k+'-base.png'}
@@ -128,12 +135,11 @@ $('ctl').innerHTML='<button id="clhome">'+I.menu+'</button><button id="clprev">'
 function setup(p){var u=UI[lang],el=$('setup');if(!el)return;
  if(p===1)el.innerHTML='<h2>'+UI.bn.t+' · Teacher</h2><div class="crow"><button class="ccard" data-w="nira"><img src="'+img('nira')+'">Nira</button><button class="ccard" data-w="niro"><img src="'+img('niro')+'">Niro</button></div>';
  if(p===2)el.innerHTML='<h2>'+UI.bn.l+' · Language</h2><div class="crow">'+['bn','hi','en'].map(function(l){return '<button class="ccard big" data-l="'+l+'">'+LN[l]+'</button>'}).join('')+'</div>';
- if(p===3)el.innerHTML='<h2>'+u.q+'</h2><textarea id="clqq" placeholder="'+u.ph+'">'+esc(q)+'</textarea><div id="clmsg"></div><div class="crow"><button class="mic" id="clsmic">'+I.mic+'</button><button class="pri" id="clgo">'+u.go+'</button></div><button class="sm" id="clvm"></button><button class="sm" id="cldemo">'+u.demo+'</button>';
+ if(p===3)el.innerHTML='<h2>'+u.q+'</h2><textarea id="clqq" placeholder="'+u.ph+'">'+esc(q)+'</textarea><div id="clmsg"></div><div class="crow"><button class="mic" id="clsmic">'+I.mic+'</button><button class="pri" id="clgo">'+u.go+'</button></div><button class="sm" id="cldemo">'+u.demo+'</button>';
  Array.prototype.forEach.call(el.querySelectorAll('[data-w]'),function(b){b.onclick=function(){who=b.dataset.w;real=null;$('teacher').innerHTML='';setup(2)}});
  Array.prototype.forEach.call(el.querySelectorAll('[data-l]'),function(b){b.onclick=function(){lang=b.dataset.l;document.documentElement.lang=lang;setup(3)}});
  if(p===3){var msg=function(t,bad){$('msg').style.color=bad?'':'#ab9dd0';$('msg').textContent=t},start=function(){q=$('qq').value.trim();if(!q)return;$('go').disabled=true;msg(u.load);S=[];
    stream({q:q,lang:lang},0).catch(function(e){if(!S.length){$('go').disabled=false;msg(u.err+': '+(e&&e.message||''),1)}})};
-  var vl=function(){var m=vmode||'niru';$('vm').textContent=(lang==='bn'?'ভয়েস: ':lang==='hi'?'आवाज़: ':'Voice: ')+(m==='phone'?(lang==='bn'?'ফোনের':lang==='hi'?'फ़ोन की':'Phone'):'Niru')};vl();$('vm').onclick=function(){var m=vmode||'niru';vmode=m==='phone'?'niru':'phone';try{localStorage.setItem('niru-vmode',vmode)}catch(e){}vl()};
   $('go').onclick=start;
   $('smic').onclick=function(){if(!SR)return msg(u.nomic,1);if(rec){rec.stop();return}$('smic').classList.add('on');msg(u.lis);rec=listen(function(t){rec=null;$('smic').classList.remove('on');if(t){$('qq').value=t;msg('');start()}else msg('')},function(t){$('qq').value=t})};
   $('demo').onclick=function(){DEMO.forEach(function(s){delete s._a});S=DEMO.slice();q='Pythagorean theorem';buildProg();begin()}}}
@@ -162,7 +168,7 @@ function begin(){$('s').hidden=false;buildProg();playing=true;paused=false;setPl
 // ---- voice: prefetch audio for upcoming steps so speech starts instantly
 function fetchAudio(s){if(!s._a){s._a=fetch('/api/speak',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:speech(txt(s)),lang:lang,voice_id:(typeof NIRU_VOICE_ID!=='undefined'?NIRU_VOICE_ID:undefined)})}).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){return URL.createObjectURL(b)});s._a.catch(function(){})}return s._a}
 function warm(i){if(usePhone())return;if(!netOK||location.protocol==='file:')return;for(var k=i;k<=i+2&&k<S.length;k++)fetchAudio(S[k])}
-function voice(){var v=speechSynthesis.getVoices();return v.filter(function(x){return x.lang.toLowerCase().indexOf(lang)===0})[0]||null}
+function voice(){return null}
 function stopSpeech(){clearTimeout(timer);if(audio){audio.onended=audio.onerror=null;audio.pause();audio=null}try{speechSynthesis.cancel()}catch(e){}teacher.setTalking(false)}
 function render(){var s=S[idx];if(!s)return;$('stage').innerHTML=sceneSvg(idx);$('stage').classList.toggle('cpaused',paused);$('cap').textContent=disp(txt(s));teacher.setExpression(ex(s));
  Array.prototype.forEach.call(prog.children,function(e,i){e.className=i<idx?'on':i===idx?'cur':''})}
