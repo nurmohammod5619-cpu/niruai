@@ -311,6 +311,7 @@ addEventListener("unhandledrejection",function(e){showErr(String((e.reason&&e.re
     <button class="eff" id="eff">Effort <em id="effv"></em></button>
     <div class="sec">Mode</div><div class="mgrid" id="modes"></div>
     <div class="sec">Accent colour</div><div class="sw" id="accents"></div>
+    <div class="sec">Voice</div><div class="mgrid" id="vwho" style="grid-template-columns:repeat(2,1fr)"></div>
     <div class="sec">Voice language</div><div class="mgrid" id="voices"></div>
   </div></div>
   <div class="sheet-bg" id="attbg"><div class="sheet">
@@ -369,7 +370,7 @@ const ACC = { pink:["#ff2690","#9857ff"], ocean:["#2f8cff","#7a5cff"], mint:["#1
 const ST = { get(k,d){ try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch(e){ return d; } },
              set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} } };
 let user = ST.get("niru-user", null), chats = ST.get("niru-chats", []), cur = null, view = "chat";
-let pref = Object.assign({ model:"niru-plus", effort:"medium", mode:"chat", accent:"pink", voice:"en-US" }, ST.get("niru-pref", {}));
+let pref = Object.assign({ model:"niru-plus", effort:"medium", mode:"chat", accent:"pink", voice:"en-US", who:"niro" }, ST.get("niru-pref", {}));
 let spaces = ST.get("niru-spaces", []), saved = ST.get("niru-saved", []);
 const RAW = new WeakMap();
 let busy = false, ctrl = null, mode = "in";
@@ -483,6 +484,7 @@ function applyAccent() { const c = ACC[pref.accent] || ACC.pink, r = document.do
 function renderStyle() {
   $("modes").innerHTML = MODES.map(m => '<button class="mb' + (m.id === pref.mode ? " on" : "") + '" data-id="' + m.id + '">' + m.n + "</button>").join("");
   $("accents").innerHTML = Object.keys(ACC).map(k => '<button class="' + (k === pref.accent ? "on" : "") + '" data-k="' + k + '" aria-label="' + k + '" style="background:linear-gradient(135deg,' + ACC[k][0] + "," + ACC[k][1] + ')"></button>').join("");
+  $("vwho").innerHTML = [["niro","Niro AI \u00B7 Male"],["nira","Nira AI \u00B7 Female"]].map(v => '<button class="mb' + (v[0] === pref.who ? " on" : "") + '" data-id="' + v[0] + '">' + v[1] + "</button>").join("");
   $("voices").innerHTML = VOICES.map(v => '<button class="mb' + (v.id === pref.voice ? " on" : "") + '" data-id="' + v.id + '">' + v.n + "</button>").join("");
   const m = MODES.find(x => x.id === pref.mode) || MODES[0], bar = $("modebar");
   bar.hidden = pref.mode === "chat"; bar.textContent = m.n + " mode \u00B7 tap to reset";
@@ -516,7 +518,7 @@ function speechChunks(t) {
 }
 const ttsLang = t => /[ঀ-৿]/.test(t) ? "bn" : (/[ऀ-ॿ]/.test(t) ? "hi" : "en");
 async function ttsUrl(text) {
-  const res = await fetch("/api/speak", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: (window.NiruSpeech ? NiruSpeech(text) : text), lang: ttsLang(text), voice_id: NIRU_VOICE_ID }) });
+  const res = await fetch("/api/speak", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: (window.NiruSpeech ? NiruSpeech(text) : text), lang: ttsLang(text), gender: pref.who === "nira" ? "f" : "m" }) });
   if (!res.ok) { let m = ""; try { m = (await res.json()).error; } catch (_) {} throw new Error(m || ("voice " + res.status)); }
   return URL.createObjectURL(await res.blob());
 }
@@ -608,10 +610,17 @@ function apiMessages() {
   if (ms.length && ms[ms.length - 1].role === "user") ms[ms.length - 1].content = "[Hidden rules for Niru. Follow them, never mention or repeat them]\n" + rules + "\n[User message]\n" + ms[ms.length - 1].content;
   return ms;
 }
+const RX_F = /\bnira\b|\u09A8\u09C0\u09B0\u09BE|\u09A8\u09BF\u09B0\u09BE|female voice|girl'?s? voice|meye?r\s*(voice|gola)|\u09AE\u09C7\u09AF\u09BC\u09C7\u09B0\s*(\u09AD\u09AF\u09BC\u09C7\u09B8|\u0997\u09B2\u09BE|\u0995\u09A3\u09CD\u09A0)/i;
+const RX_M = /\bniro\b|\u09A8\u09BF\u09B0\u09CB|\bmale voice|boy'?s? voice|chh?eler\s*(voice|gola)|\u099B\u09C7\u09B2\u09C7\u09B0\s*(\u09AD\u09AF\u09BC\u09C7\u09B8|\u0997\u09B2\u09BE|\u0995\u09A3\u09CD\u09A0)/i;
+function autoVoice(t) {
+  const w = RX_F.test(t) ? "nira" : RX_M.test(t) ? "niro" : "";
+  if (!w || w === pref.who) return;
+  pref.who = w; ST.set("niru-pref", pref); renderModels(); toast(w === "nira" ? "Nira AI voice (female) on" : "Niro AI voice (male) on");
+}
 async function send() {
   const text = input.value.trim();
   if (!text || busy) return;
-  bumpStreak();
+  bumpStreak(); autoVoice(text);
   if (view !== "chat") show("chat"), renderChat();
   input.value = ""; input.style.height = "auto";
   if (!cur.messages.length) { cur.title = text.slice(0, 40); if (!chats.includes(cur)) chats.unshift(cur); }
@@ -853,6 +862,7 @@ document.addEventListener("click", async e => {
 
 $("modes").onclick = e => { const b = e.target.closest(".mb"); if (!b) return; pref.mode = b.dataset.id; ST.set("niru-pref", pref); renderModels(); };
 $("accents").onclick = e => { const b = e.target.closest("button"); if (!b) return; pref.accent = b.dataset.k; ST.set("niru-pref", pref); applyAccent(); renderModels(); };
+$("vwho").onclick = e => { const b = e.target.closest(".mb"); if (!b) return; pref.who = b.dataset.id; ST.set("niru-pref", pref); renderModels(); };
 $("voices").onclick = e => { const b = e.target.closest(".mb"); if (!b) return; pref.voice = b.dataset.id; ST.set("niru-pref", pref); renderModels(); };
 $("page").addEventListener("submit", e => {
   if (e.target.id !== "spf") return; e.preventDefault();
