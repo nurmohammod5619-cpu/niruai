@@ -2,7 +2,8 @@
 // Streams NDJSON: one lesson step per line, so the first step can start instantly.
 // Uses the same env key as chat: NIRU_AI_GROQ_KEY
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
-const MODEL = process.env.NIRU_MODEL_LESSON || process.env.NIRU_MODEL_BIG || "llama-3.3-70b-versatile";
+// tries these models in order until one works for your Groq key (set NIRU_MODEL_LESSON in Vercel to force one)
+const MODELS = [process.env.NIRU_MODEL_LESSON, process.env.NIRU_MODEL_BIG, "llama-3.3-70b-versatile", "openai/gpt-oss-120b", "openai/gpt-oss-20b", "meta-llama/llama-4-scout-17b-16e-instruct", "qwen/qwen3-32b", process.env.NIRU_MODEL_FAST, "llama-3.1-8b-instant"].filter((m, i, a) => m && a.indexOf(m) === i);
 const LANG = { bn: "Bangla (Bengali script)", hi: "Hindi (Devanagari script)", en: "English" };
 
 const SYSTEM = (lang, more, doubt) => `You are a friendly animated whiteboard teacher. Output ONLY JSON objects, one per line (NDJSON), no markdown, no extra text.
@@ -30,21 +31,21 @@ module.exports = async (req, res) => {
   if (!q) return res.status(400).json({ error: "No question." });
   const lang = LANG[b.lang] ? b.lang : "en";
 
-  let r;
-  try {
-    r = await fetch(GROQ_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
-      body: JSON.stringify({
-        model: MODEL, temperature: 0.4, max_tokens: 3200, stream: true,
-        messages: [{ role: "system", content: SYSTEM(lang, b.more, b.doubt) }, { role: "user", content: q }],
-      }),
-    });
-  } catch (e) { return res.status(502).json({ error: "Cannot reach AI provider: " + (e && e.message) }); }
-  if (!r.ok) {
+  let r, lastErr = "";
+  for (const model of MODELS) {
+    try {
+      const payload = { model, temperature: 0.4, max_tokens: 3200, stream: true,
+        messages: [{ role: "system", content: SYSTEM(lang, b.more, b.doubt) }, { role: "user", content: q }] };
+      if (model.includes("gpt-oss")) payload.reasoning_effort = "low";
+      r = await fetch(GROQ_URL, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + key }, body: JSON.stringify(payload) });
+    } catch (e) { return res.status(502).json({ error: "Cannot reach AI provider: " + (e && e.message) }); }
+    if (r.ok) break;
     const d = await r.json().catch(() => ({}));
-    return res.status(502).json({ error: "AI provider error " + r.status + ": " + ((d.error && d.error.message) || "") });
+    lastErr = "AI provider error " + r.status + ": " + ((d.error && d.error.message) || "");
+    if (![400, 403, 404].includes(r.status)) break;
+    r = null;
   }
+  if (!r) return res.status(502).json({ error: lastErr || "No working model." });
 
   res.writeHead(200, { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no" });
   // extract complete top-level JSON objects from the token stream (works for one-line or pretty-printed output)
