@@ -810,7 +810,7 @@ async function turn(c, t) {
   if (c.cancel) { live.stop(); c.cancel = false; return listen(c); }
   const last = cur.messages[cur.messages.length - 1];
   if (cur.messages.length < n + 2 || !last || last.role !== "assistant") { live.stop(); return endCall("Niru couldn't reply. Check your connection."); }
-  if (c.int) live.stop(); else { live.feed(last.content, true); await live.done(); }
+  if (c.int) live.stop(); else { live.feed(last.content, true); await live.done; }
   c.audio = null; c.skip = null;
   if (call === c && c.on) listen(c);
 }
