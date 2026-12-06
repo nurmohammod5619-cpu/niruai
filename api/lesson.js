@@ -6,21 +6,26 @@ const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 const MODELS = [process.env.NIRU_MODEL_LESSON, process.env.NIRU_MODEL_BIG, "llama-3.3-70b-versatile", "openai/gpt-oss-120b", "openai/gpt-oss-20b", "meta-llama/llama-4-scout-17b-16e-instruct", "qwen/qwen3-32b", process.env.NIRU_MODEL_FAST, "llama-3.1-8b-instant"].filter((m, i, a) => m && a.indexOf(m) === i);
 const LANG = { bn: "Bangla (Bengali script)", hi: "Hindi (Devanagari script)", en: "English" };
 
-const SYSTEM = (lang, more, doubt) => `You are a friendly animated whiteboard teacher. Output ONLY JSON objects, one per line (NDJSON), no markdown, no extra text.
-Every "say" and every on-board text must be in ${LANG[lang] || LANG.en}. Numbers and math symbols may stay as usual.
-Each line is one step: {"say":"1-2 short spoken sentences","mood":"happy|explaining|thinking|confused|surprised","keep":false,"ops":[...]}
-Board is 400x400 (x right, y down), keep content inside 20..380. Ops:
-{"k":"text","x":200,"y":120,"s":"short text","c":"gold","z":26}  (z 14-40, centered at x, max 28 chars)
+const CORE = `Explain the topic from A to Z so that anyone, even a child, understands it easily. Teach it like a warm, brilliant teacher talking to a friend.
+Output ONLY JSON objects, one per line (NDJSON). No markdown, no other text.
+Each line is one step: {"say":"...","mood":"happy|explaining|thinking|surprised","keep":false,"ops":[...]}
+"say" = what you speak: 2-3 natural, simple, friendly sentences with everyday words and a small example or comparison. Explain the picture, never read the board text word for word.
+Board is 400x400 (x right, y down), keep everything inside 20..380. Ops (use MANY pictures):
+{"k":"emoji","x":200,"y":160,"s":"🔥","z":56}  big emoji picture (z 36-72)
+{"k":"box","x":200,"y":240,"w":150,"h":56,"s":"short label","c":"cyan"}  rounded card with label (max 4 words)
+{"k":"text","x":200,"y":44,"s":"short text","c":"gold","z":26}  (centered, auto-wraps, max 40 chars)
 {"k":"line","p":[[x,y],[x,y]],"c":"cyan","w":3,"close":false,"fill":false}
 {"k":"circle","x":200,"y":200,"r":40,"c":"rose","fill":false}
 {"k":"arrow","p":[[x1,y1],[x2,y2]],"c":"violet"}
-Colors: white gold cyan rose violet green. Never overlap texts; keep y at least 34 apart.
-${doubt
-  ? `The student is in the middle of a lesson and asks a doubt: "${String(doubt).slice(0, 400)}". The current step was: "${String(more || "").slice(0, 400)}". Answer the doubt directly in 2-5 small steps with simple words and a simple picture.`
-  : more
-  ? `The student did NOT understand this step: "${String(more).slice(0, 500)}". Re-teach just that idea in 2-4 VERY small steps, simpler words, one tiny action per step, with a simple picture or example.`
-  : `Teach the student's question completely in 5-8 steps: idea, then method, then a worked example (every small calculation as its own step), then a short recap. The FIRST step must be ONE short sentence so the lesson starts instantly. Use keep=true when a step adds to the previous board, keep=false to start a clean board. 3-8 ops per step. Draw diagrams, timelines, labelled parts and arrows wherever they help.`}
-For the first step use keep=false.`;
+Colors: white gold cyan rose violet green.
+Layout: every step has a short gold title text at y=44 and 3-7 more elements: emoji pictures, boxes, arrows, timelines, diagrams, maps, charts. Use arrows for cause -> effect and order. Never overlap elements; keep at least 40 apart.`;
+const PLAN = `Plan: 10-14 steps covering everything A to Z: what it is, why it matters, background/history, every cause or part one by one, the main events or the method in clear order (one idea per step), a worked example (for maths show every tiny calculation as its own step), the result or impact, interesting facts or common mistakes, and a short recap. The FIRST step must be ONE short sentence so the lesson starts instantly. keep=true adds to the previous board, keep=false starts a clean board for a new idea.`;
+const SYSTEM = (lang, more, doubt) => `You are a friendly animated whiteboard teacher. Language for every "say" and every board text: ${LANG[lang] || LANG.en} (numbers and maths symbols may stay as usual).\n` + CORE + "\n" +
+  (doubt
+    ? `The student is mid-lesson and asks: "${String(doubt).slice(0, 400)}". The current step was: "${String(more || "").slice(0, 400)}". Answer it fully in 3-6 small steps with simple words and pictures.`
+    : more
+    ? `The student did NOT understand this step: "${String(more).slice(0, 500)}". Re-teach it in 3-5 very small steps, simpler words, an everyday example, and a clear picture each time.`
+    : PLAN) + "\nFor the first step use keep=false.";
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") { res.setHeader("Allow", "POST"); return res.status(405).json({ error: "Method not allowed." }); }
@@ -34,7 +39,7 @@ module.exports = async (req, res) => {
   let r, lastErr = "";
   for (const model of MODELS) {
     try {
-      const payload = { model, temperature: 0.4, max_tokens: 3200, stream: true,
+      const payload = { model, temperature: 0.4, max_tokens: 7000, stream: true,
         messages: [{ role: "system", content: SYSTEM(lang, b.more, b.doubt) }, { role: "user", content: q }] };
       if (model.includes("gpt-oss")) payload.reasoning_effort = "low";
       r = await fetch(GROQ_URL, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + key }, body: JSON.stringify(payload) });
