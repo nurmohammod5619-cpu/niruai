@@ -93,6 +93,8 @@ var I={
  bulb:ic('<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>'),
  mic:ic('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>')};
 var lang='bn',who='nira',S=[],q='',idx=0,playing=false,tok=0,timer=0,paused=false,netOK=true,audio=null,sid=0,streaming=false,tail=-1,waiting=false,rec=null,ps='pause';
+var vmode='';try{vmode=localStorage.getItem('niru-vmode')||''}catch(e){}
+function usePhone(){var m=vmode||'niru';return m==='phone'&&window.speechSynthesis&&lang!=='en'&&!!voice()}
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 var real=null;
 function img(k){return (window.NIRU_IMG&&NIRU_IMG[k+'-base.png'])||'classroom/teachers/'+k+'-base.png'}
@@ -126,11 +128,12 @@ $('ctl').innerHTML='<button id="clhome">'+I.menu+'</button><button id="clprev">'
 function setup(p){var u=UI[lang],el=$('setup');if(!el)return;
  if(p===1)el.innerHTML='<h2>'+UI.bn.t+' · Teacher</h2><div class="crow"><button class="ccard" data-w="nira"><img src="'+img('nira')+'">Nira</button><button class="ccard" data-w="niro"><img src="'+img('niro')+'">Niro</button></div>';
  if(p===2)el.innerHTML='<h2>'+UI.bn.l+' · Language</h2><div class="crow">'+['bn','hi','en'].map(function(l){return '<button class="ccard big" data-l="'+l+'">'+LN[l]+'</button>'}).join('')+'</div>';
- if(p===3)el.innerHTML='<h2>'+u.q+'</h2><textarea id="clqq" placeholder="'+u.ph+'">'+esc(q)+'</textarea><div id="clmsg"></div><div class="crow"><button class="mic" id="clsmic">'+I.mic+'</button><button class="pri" id="clgo">'+u.go+'</button></div><button class="sm" id="cldemo">'+u.demo+'</button>';
+ if(p===3)el.innerHTML='<h2>'+u.q+'</h2><textarea id="clqq" placeholder="'+u.ph+'">'+esc(q)+'</textarea><div id="clmsg"></div><div class="crow"><button class="mic" id="clsmic">'+I.mic+'</button><button class="pri" id="clgo">'+u.go+'</button></div><button class="sm" id="clvm"></button><button class="sm" id="cldemo">'+u.demo+'</button>';
  Array.prototype.forEach.call(el.querySelectorAll('[data-w]'),function(b){b.onclick=function(){who=b.dataset.w;real=null;$('teacher').innerHTML='';setup(2)}});
  Array.prototype.forEach.call(el.querySelectorAll('[data-l]'),function(b){b.onclick=function(){lang=b.dataset.l;document.documentElement.lang=lang;setup(3)}});
  if(p===3){var msg=function(t,bad){$('msg').style.color=bad?'':'#ab9dd0';$('msg').textContent=t},start=function(){q=$('qq').value.trim();if(!q)return;$('go').disabled=true;msg(u.load);S=[];
    stream({q:q,lang:lang},0).catch(function(e){if(!S.length){$('go').disabled=false;msg(u.err+': '+(e&&e.message||''),1)}})};
+  var vl=function(){var m=vmode||'niru';$('vm').textContent=(lang==='bn'?'ভয়েস: ':lang==='hi'?'आवाज़: ':'Voice: ')+(m==='phone'?(lang==='bn'?'ফোনের':lang==='hi'?'फ़ोन की':'Phone'):'Niru')};vl();$('vm').onclick=function(){var m=vmode||'niru';vmode=m==='phone'?'niru':'phone';try{localStorage.setItem('niru-vmode',vmode)}catch(e){}vl()};
   $('go').onclick=start;
   $('smic').onclick=function(){if(!SR)return msg(u.nomic,1);if(rec){rec.stop();return}$('smic').classList.add('on');msg(u.lis);rec=listen(function(t){rec=null;$('smic').classList.remove('on');if(t){$('qq').value=t;msg('');start()}else msg('')},function(t){$('qq').value=t})};
   $('demo').onclick=function(){DEMO.forEach(function(s){delete s._a});S=DEMO.slice();q='Pythagorean theorem';buildProg();begin()}}}
@@ -157,8 +160,8 @@ function stream(body,at){var my=++sid,got=0;streaming=true;tail=at-1;waiting=fal
 function finish(){playing=false;teacher.setTalking(false);setPlay('redo')}
 function begin(){$('s').hidden=false;buildProg();playing=true;paused=false;setPlay('pause');if(window.speechSynthesis)speechSynthesis.getVoices();go(0)}
 // ---- voice: prefetch audio for upcoming steps so speech starts instantly
-function fetchAudio(s){if(!s._a){s._a=fetch('/api/speak',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:speech(txt(s)),voice_id:(typeof NIRU_VOICE_ID!=='undefined'?NIRU_VOICE_ID:undefined)})}).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){return URL.createObjectURL(b)});s._a.catch(function(){})}return s._a}
-function warm(i){if(!netOK||location.protocol==='file:')return;for(var k=i;k<=i+2&&k<S.length;k++)fetchAudio(S[k])}
+function fetchAudio(s){if(!s._a){s._a=fetch('/api/speak',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:speech(txt(s)),lang:lang,voice_id:(typeof NIRU_VOICE_ID!=='undefined'?NIRU_VOICE_ID:undefined)})}).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){return URL.createObjectURL(b)});s._a.catch(function(){})}return s._a}
+function warm(i){if(usePhone())return;if(!netOK||location.protocol==='file:')return;for(var k=i;k<=i+2&&k<S.length;k++)fetchAudio(S[k])}
 function voice(){var v=speechSynthesis.getVoices();return v.filter(function(x){return x.lang.toLowerCase().indexOf(lang)===0})[0]||null}
 function stopSpeech(){clearTimeout(timer);if(audio){audio.onended=audio.onerror=null;audio.pause();audio=null}try{speechSynthesis.cancel()}catch(e){}teacher.setTalking(false)}
 function render(){var s=S[idx];if(!s)return;$('stage').innerHTML=sceneSvg(idx);$('stage').classList.toggle('cpaused',paused);$('cap').textContent=disp(txt(s));teacher.setExpression(ex(s));
@@ -171,7 +174,7 @@ function speakDevice(my,text){var v=window.speechSynthesis&&voice(),fb=Math.max(
  if(!v){timer=setTimeout(function(){done(my)},fb);return}
  var u=new SpeechSynthesisUtterance(text);u.voice=v;u.lang=v.lang;u.rate=.98;u.onend=function(){done(my)};u.onerror=function(){timer=setTimeout(function(){done(my)},1200)};speechSynthesis.speak(u)}
 function speak(){var my=tok,s=S[idx],text=speech(txt(s));
- if(!netOK||location.protocol==='file:')return speakDevice(my,text);
+ if(usePhone()||!netOK||location.protocol==='file:')return speakDevice(my,text);
  fetchAudio(s).then(function(url){if(my!==tok)return;var a=new Audio(url);audio=a;a.onplaying=function(){teacher.setTalking(true)};a.onpause=function(){teacher.setTalking(false)};a.onended=function(){done(my)};a.onerror=function(){speakDevice(my,text)};return a.play().catch(function(){speakDevice(my,text)})}).catch(function(){netOK=false;if(my===tok)speakDevice(my,text)})}
 $('play').onclick=function(){
  if(ps==='redo'){playing=true;setPlay('pause');go(0);return}
