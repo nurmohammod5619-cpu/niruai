@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;600&display=swap');
 #cls{position:fixed;inset:0;background:radial-gradient(120% 80% at 50% 0,#1d1038,#0b0616 70%)}#clstage{position:absolute;inset:0 0 150px 0}#clstage svg{width:100%;height:100%}#cls svg text{font-family:system-ui,"Hind Siliguri",sans-serif;font-weight:700}#cls .cd{fill:none;stroke-dasharray:1;stroke-dashoffset:1;animation:cldr 1.2s ease forwards}#cls .cf{opacity:0;animation:clfi .9s ease forwards}#cls .cx{opacity:0;animation:clfi .7s ease forwards}#cls .cfo{animation:clfo .8s ease forwards}
 @keyframes cldr{to{stroke-dashoffset:0}}
 @keyframes clfi{to{opacity:1}}
@@ -32,3 +33,8 @@
 #cls #clctl button.on{background:#e879f9;color:#12082a}
 #cls #clteacher.talk{animation:clbob .5s ease-in-out infinite alternate;box-shadow:0 0 24px #e879f977;border-color:#e879f9}
 @keyframes clbob{to{transform:translateY(-4px)}}
+
+#cls svg text{stroke:none!important;font-family:'Hind Siliguri','Noto Sans Bengali',system-ui,sans-serif;font-weight:600;paint-order:normal}
+#cls svg text[font-size]{letter-spacing:0}
+#cls #clcap{bottom:118px;font-size:16px;font-family:'Hind Siliguri','Noto Sans Bengali',system-ui,sans-serif;line-height:1.5;max-height:150px;overflow:auto}
+#cls #clstage{bottom:262px}
