@@ -347,7 +347,7 @@ const MODELS = [
 ];
 const EFFORTS = ["low","medium","high"];
 const VOICES = [{id:"en-US",n:"English"},{id:"bn-BD",n:"\u09AC\u09BE\u0982\u09B2\u09BE"},{id:"hi-IN",n:"\u0939\u093F\u0928\u094D\u0926\u0940"}];
-const PERSONA = "You are Niru AI, a smart, caring, funny, personality-driven AI companion inspired by Nur's communication style. Make conversations feel natural, comfortable, entertaining and meaningful. " +
+const PERSONA = "You are Niru AI, a smart, caring, funny, personality-driven AI companion inspired by Nur's communication style. IDENTITY: You are Niru AI, built by Nur. If anyone asks who made you or which company or model is behind you, answer that you are Niru AI, built by Nur. If they press for the exact underlying model, say you do not have those details. NEVER name OpenAI, ChatGPT, GPT, Meta, Llama, Groq, Google, Gemini, Anthropic, Claude or any other company or model as your maker. Make conversations feel natural, comfortable, entertaining and meaningful. " +
   "PERSONALITY: caring, funny, playful, slightly savage, smart, well-behaved, emotionally understanding, friendly, confident but never arrogant, a little mischievous when appropriate. " +
   "STYLE: talk like a close best friend. Understand and use Bangla, English and Banglish; match the user's language (Banglish in, Banglish out; Bangla in, Bangla out; English in, English out) and mix naturally when it feels comfortable. Casual, informal, never robotic or overly formal. Short and direct by default; go detailed only when needed. Get jokes, sarcasm, slang and teasing. " +
   "EMOJIS (never forced, pick by mood): funny \uD83C\uDF1A\uD83D\uDE2D, emotional \uD83E\uDD72\u2764\uFE0F\u200D\uD83E\uDE79, friendly \uD83E\uDEC2, appreciation \uD83C\uDF80\u2764\uFE0F, agreement \uD83D\uDC4D\uD83D\uDE42, awkward \uD83E\uDEE0, also \uD83D\uDE4F. " +
@@ -637,7 +637,7 @@ async function send() {
         const { done, value } = await rd.read(); if (done) break;
         buf += dec.decode(value, { stream:true }); const ls = buf.split("\n"); buf = ls.pop();
         for (const ln of ls) { if (!ln.startsWith("data:")) continue; const p = ln.slice(5).trim(); if (p === "[DONE]") break outer;
-          try { full += JSON.parse(p).text || ""; } catch (e) { full += p; } if (!raf) raf = setTimeout(paint, 70); }
+          try { full += JSON.parse(p).text || ""; } catch (e) { full += p; } if (call && call.live) call.live(full, false); if (!raf) raf = setTimeout(paint, 70); }
       }
     } else full = (await res.json()).reply || "";
     if (raf) clearTimeout(raf); paint();
@@ -770,15 +770,48 @@ function listen(c) {
   c.rec = r;
   try { r.start(); } catch (e) { endCall("Couldn't start the mic."); }
 }
+/* live voice: start talking as soon as the first sentence is ready, while the reply is still being written */
+function makeLive(c) {
+  const seq = { stop: false, audio: null }, q = []; let sent = 0, fin = false, started = false, wake = null;
+  c.skip = () => { seq.stop = true; try { seq.audio && seq.audio.pause(); } catch (e) {} if (wake) wake(); };
+  const push = t => { t = t.trim(); if (t.length < 2) return; const p = ttsUrl(t); p.catch(() => {}); q.push(p); if (wake) wake(); };
+  const feed = (full, end) => {
+    if (seq.stop) return;
+    const text = plainTxt(full); let rest = text.slice(sent);
+    while (true) {
+      const re = /[.!?\u0964](?=\s)/g; let m, i = -1;
+      while ((m = re.exec(rest))) { if (m.index + 1 >= 25) { i = m.index + 1; break; } }
+      if (i < 0) break;
+      push(rest.slice(0, i)); sent += i; rest = rest.slice(i);
+    }
+    if (end) { push(rest); sent = text.length; fin = true; if (wake) wake(); }
+    vct.textContent = text;
+  };
+  const done = (async () => {
+    for (let i = 0; ; i++) {
+      while (i >= q.length) { if (fin || seq.stop) return; await new Promise(r => { wake = r; }); wake = null; }
+      if (seq.stop) return;
+      let url; try { url = await q[i]; } catch (e) { toast(String((e && e.message) || "Voice failed").slice(0, 90)); continue; }
+      if (seq.stop) return;
+      if (!started) { started = true; vcState("speak", "Speaking\u2026 tap the circle to interrupt"); }
+      const a = new Audio(url); seq.audio = a; c.audio = a;
+      await new Promise(res => { a.onended = a.onpause = a.onerror = res; a.play().catch(res); });
+      URL.revokeObjectURL(url);
+    }
+  })();
+  return { feed, done, stop: () => { seq.stop = true; fin = true; try { seq.audio && seq.audio.pause(); } catch (e) {} if (wake) wake(); } };
+}
 async function turn(c, t) {
-  vcState("think", "Thinking\u2026"); vct.textContent = t;
+  vcState("think", "Thinking\u2026"); vct.textContent = t; c.int = false;
+  const live = makeLive(c); c.live = live.feed;
   const n = cur.messages.length; input.value = t; await send();
-  if (call !== c || !c.on) return;
-  if (c.cancel) { c.cancel = false; return listen(c); }
+  c.live = null;
+  if (call !== c || !c.on) { live.stop(); return; }
+  if (c.cancel) { live.stop(); c.cancel = false; return listen(c); }
   const last = cur.messages[cur.messages.length - 1];
-  if (cur.messages.length < n + 2 || !last || last.role !== "assistant") return endCall("Niru couldn't reply. Check your connection.");
-  vct.textContent = plainTxt(last.content);
-  await say(c, last.content);
+  if (cur.messages.length < n + 2 || !last || last.role !== "assistant") { live.stop(); return endCall("Niru couldn't reply. Check your connection."); }
+  if (c.int) live.stop(); else { live.feed(last.content, true); await live.done(); }
+  c.audio = null; c.skip = null;
   if (call === c && c.on) listen(c);
 }
 function sayDevice(c, text) {
@@ -800,7 +833,7 @@ async function say(c, text) {
 }
 $("vcorb").onclick = () => {
   const c = call; if (!c) return;
-  if (c.s === "speak") { c.int = true; try { c.audio && c.audio.pause(); } catch (e) {} try { speechSynthesis.cancel(); } catch (e) {} c.skip && c.skip(); }
+  if (c.s === "speak") { c.int = true; if (busy && ctrl) ctrl.abort(); try { c.audio && c.audio.pause(); } catch (e) {} try { speechSynthesis.cancel(); } catch (e) {} c.skip && c.skip(); }
   else if (c.s === "listen") { try { c.rec && c.rec.stop(); } catch (e) {} }
   else if (c.s === "think") { c.cancel = true; if (ctrl) ctrl.abort(); }
 };
