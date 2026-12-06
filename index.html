@@ -510,7 +510,7 @@ const NIRU_VOICE_ID = "1c52ade4263e40bda2fe75292413b59a"; // Fish Audio cloned v
 function speechChunks(t) {
   t = String(t).replace(/```[\s\S]*?```/g, " code block. ").replace(/[*#`_>]/g, "").replace(/\s+/g, " ").trim();
   const sents = t.match(/[^.!?\u0964\n]+[.!?\u0964]*\s*/g) || [t], out = []; let cur = "";
-  for (const s of sents) { const lim = out.length ? 320 : 150; if (cur && (cur + s).length > lim) { out.push(cur.trim()); cur = s; } else cur += s; }
+  for (const s of sents) { const lim = out.length ? 260 : 70; if (cur && (cur + s).length > lim) { out.push(cur.trim()); cur = s; } else cur += s; }
   if (cur.trim()) out.push(cur.trim());
   return out.slice(0, 14);
 }
@@ -524,7 +524,7 @@ async function playSeq(chunks, seq, onAudio) {
   const urls = []; const get = i => urls[i] || (urls[i] = ttsUrl(chunks[i]));
   for (let i = 0; i < chunks.length; i++) {
     if (seq.stop) return;
-    get(i); if (i + 1 < chunks.length) get(i + 1);
+    get(i); if (i + 1 < chunks.length) get(i + 1); if (i + 2 < chunks.length) get(i + 2);
     const url = await urls[i]; if (seq.stop) return;
     const a = new Audio(url); seq.audio = a; if (onAudio) onAudio(a);
     await new Promise((res, rej) => { a.onended = a.onpause = res; a.onerror = () => rej(new Error("audio")); a.play().catch(rej); });
@@ -537,7 +537,7 @@ async function speak(t, b) {
   b.classList.add("on");
   const seq = { stop: false, audio: null }; niruSeq = seq;
   try { await playSeq(speechChunks(t), seq, x => { niruAudio = x; }); }
-  catch (e) { if (!seq.stop) { toast(String((e && e.message) || "Voice failed").slice(0, 90)); speakDevice(t, b); } }
+  catch (e) { if (!seq.stop) { toast(String((e && e.message) || "Voice failed").slice(0, 90)); } }
   finally { if (niruSeq === seq) niruSeq = null; niruAudio = null; b.classList.remove("on"); }
 }
 function regen() {
@@ -796,7 +796,6 @@ async function say(c, text) {
   catch (e) {
     if (call !== c || !c.on || c.int || seq.stop) return;
     toast(String((e && e.message) || "Voice failed").slice(0, 90));
-    await sayDevice(c, text);
   } finally { c.audio = null; c.skip = null; }
 }
 $("vcorb").onclick = () => {
