@@ -78,25 +78,26 @@ var UI={
  hi:{t:'टीचर चुनो',l:'भाषा चुनो',q:'अपना सवाल लिखो या बोलो',ph:'जैसे: 2x + 3 = 7 कैसे हल करें?',go:'क्लास शुरू करो',demo:'नमूना पाठ (पाइथागोरस)',load:'टीचर बोर्ड तैयार कर रहे हैं…',err:'पाठ नहीं बन सका',ld:'और आसान तरीके से समझा रहे हैं…',th:'टीचर सोच रहे हैं…',lis:'सुन रहा हूँ… बोलो',nomic:'इस ब्राउज़र में माइक नहीं चलता'},
  en:{t:'Choose your teacher',l:'Choose a language',q:'Type or say your question',ph:'e.g. How do I solve 2x + 3 = 7?',go:'Start class',demo:'Sample lesson (Pythagoras)',load:'Your teacher is preparing the board…',err:'Could not build the lesson',ld:'Explaining it more simply…',th:'Thinking…',lis:'Listening… speak now',nomic:'Mic is not supported in this browser'}};
 var LN={bn:'বাংলা',hi:'हिन्दी',en:'English'},LC={bn:'bn-BD',hi:'hi-IN',en:'en-US'};
+function ic(body,fl){var st=fl?'fill:currentColor;stroke:none':'fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round',z=fl?27:22;return '<svg viewBox="0 0 24 24" style="width:'+z+'px;height:'+z+'px;display:block">'+body.replace(/<(path|rect)/g,'<$1 style="'+st+'"')+'</svg>'}
 var I={
- menu:'<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>',
- prev:'<svg viewBox="0 0 24 24"><path d="M18 6v12l-9-6z"/><path d="M6 5v14"/></svg>',
- next:'<svg viewBox="0 0 24 24"><path d="M6 6v12l9-6z"/><path d="M18 5v14"/></svg>',
- play:'<svg viewBox="0 0 24 24" class="fl"><path d="M8 5.5v13l11-6.5z"/></svg>',
- pause:'<svg viewBox="0 0 24 24" class="fl"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>',
- redo:'<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg>',
- bulb:'<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg>',
- mic:'<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>'};
+ menu:ic('<path d="M4 7h16M4 12h16M4 17h10"/>'),
+ prev:ic('<path d="M18 6v12l-9-6z"/><path d="M6 5v14"/>'),
+ next:ic('<path d="M6 6v12l9-6z"/><path d="M18 5v14"/>'),
+ play:ic('<path d="M8 5.5v13l11-6.5z"/>',1),
+ pause:ic('<rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/>',1),
+ redo:ic('<path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/>'),
+ bulb:ic('<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>'),
+ mic:ic('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>')};
 var lang='bn',who='nira',S=[],q='',idx=0,playing=false,tok=0,timer=0,paused=false,netOK=true,audio=null,sid=0,streaming=false,tail=-1,waiting=false,rec=null,ps='pause';
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 var real=null;
 function img(k){return (window.NIRU_IMG&&NIRU_IMG[k+'-base.png'])||'classroom/teachers/'+k+'-base.png'}
 function ensureT(){var el=$('teacher');if(!el)return null;if(real)return real;
- if(typeof NiruCharacter!=='undefined'){try{real=NiruCharacter.create(el,{character:who,assets:'classroom/teachers/'});return real}catch(e){}}
+ if(typeof NiruCharacter!=='undefined'){try{real=NiruCharacter.create(el,{character:who,assets:'classroom/teachers/',ignoreReduceMotion:true});return real}catch(e){}}
  if(!el.firstChild){var im=document.createElement('img');im.src=img(who);im.style.cssText='width:100%;height:100%;object-fit:cover;object-position:top';el.appendChild(im)}return null}
-var teacher={setTalking:function(v){var r=ensureT();if(r)try{r.setTalking(v)}catch(e){}},setExpression:function(v){var r=ensureT();if(r)try{r.setExpression(v)}catch(e){}},setCharacter:function(v){var r=ensureT();if(r)try{r.setCharacter(v)}catch(e){}else{var el=$('teacher');if(el){el.innerHTML='';ensureT()}}},attachAudio:function(a){var r=ensureT();if(r)r.attachAudio(a);else throw 0}};
+var teacher={setTalking:function(v){var tc=$('teacher');if(tc)tc.classList.toggle('talk',!!v);var r=ensureT();if(r)try{r.setTalking(v)}catch(e){}},setExpression:function(v){var r=ensureT();if(r)try{r.setExpression(v)}catch(e){}},setCharacter:function(v){var r=ensureT();if(r)try{r.setCharacter(v)}catch(e){}else{var el=$('teacher');if(el){el.innerHTML='';ensureT()}}},attachAudio:function(a){var r=ensureT();if(r)r.attachAudio(a);else throw 0}};
 var prog=$('prog');
-function txt(s){return s.say||s[lang]||s.en}
+function txt(s){return s?(s.say||s[lang]||s.en||''):''}
 function sceneSvg(i){return S[i].g?S[i].g():aiSvg(S,i)}
 function ex(s){return s.ex||s.mood||'explaining'}
 function buildProg(){prog.innerHTML='';S.forEach(function(){prog.appendChild(document.createElement('i'))})}
@@ -114,16 +115,26 @@ function setup(p){var u=UI[lang],el=$('setup');if(!el)return;
   $('smic').onclick=function(){if(!SR)return msg(u.nomic,1);if(rec){rec.stop();return}$('smic').classList.add('on');msg(u.lis);rec=listen(function(t){rec=null;$('smic').classList.remove('on');if(t){$('qq').value=t;msg('');start()}else msg('')},function(t){$('qq').value=t})};
   $('demo').onclick=function(){DEMO.forEach(function(s){delete s._a});S=DEMO.slice();q='Pythagorean theorem';buildProg();begin()}}}
 function listen(done,status){var r=new SR(),fin='';r.lang=LC[lang];r.interimResults=true;r.onresult=function(e){var t='';for(var i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;fin=t;status(t)};r.onend=function(){done(fin)};r.onerror=function(){};try{r.start()}catch(e){done('')}return r}
-// ---- streaming lesson (NDJSON): first step starts as soon as it arrives
+// ---- streaming lesson: first step starts as soon as it arrives
+function lessonPrompt(l,more,doubt){var N={bn:'Bangla (Bengali script)',hi:'Hindi (Devanagari script)',en:'English'}[l]||'English';
+ return 'You are a friendly animated whiteboard teacher. Output ONLY JSON objects, one per line, no markdown, no other text.\nEvery "say" and every board text must be in '+N+'.\nEach line is one step: {"say":"1-2 short spoken sentences","mood":"happy|explaining|thinking|confused|surprised","keep":false,"ops":[...]}\nBoard is 400x400 (x right,y down), keep inside 20..380. Ops: {"k":"text","x":200,"y":120,"s":"short text","c":"gold","z":26} | {"k":"line","p":[[x,y],[x,y]],"c":"cyan","w":3,"close":false,"fill":false} | {"k":"circle","x":200,"y":200,"r":40,"c":"rose","fill":false} | {"k":"arrow","p":[[x1,y1],[x2,y2]],"c":"violet"}. Colors: white gold cyan rose violet green. Never overlap texts (y at least 34 apart).\n'+
+ (doubt?'The student asks a doubt: "'+String(doubt).slice(0,300)+'". Current step: "'+String(more||'').slice(0,300)+'". Answer in 2-5 small steps with a simple picture.':more?'The student did not understand this step: "'+String(more).slice(0,400)+'". Re-teach it in 2-4 very small simple steps with a picture.':'Teach the question in 5-8 steps: idea, method, worked example (each small calculation its own step), short recap. FIRST step = ONE short sentence. keep=true adds to the previous board, keep=false starts a clean board. 3-8 ops per step.')}
+function makeFeed(onStep){var depth=0,inS=false,esc=false,cur='';return function(t){for(var i=0;i<t.length;i++){var ch=t[i];if(depth===0&&ch!=='{')continue;cur+=ch;if(inS){if(esc)esc=false;else if(ch==='\\')esc=true;else if(ch==='"')inS=false;continue}if(ch==='"')inS=true;else if(ch==='{')depth++;else if(ch==='}'){depth--;if(depth===0){try{var o=JSON.parse(cur);if(o.steps&&o.steps.length)o.steps.forEach(onStep);else if(o.say)onStep(o)}catch(e){}cur=''}}}}}
+function readBody(r,feed){var ct=r.headers.get('content-type')||'';
+ if(ct.indexOf('json')>=0&&ct.indexOf('ndjson')<0)return r.json().then(function(d){feed(d.reply||JSON.stringify(d))});
+ var rd=r.body.getReader(),dec=new TextDecoder(),buf='',sse=ct.indexOf('event-stream')>=0;
+ function pump(){return rd.read().then(function(x){if(x.done)return;var t=dec.decode(x.value,{stream:true});
+  if(!sse)feed(t);else{buf+=t;var i;while((i=buf.indexOf('\n'))>=0){var l=buf.slice(0,i).trim();buf=buf.slice(i+1);if(l.indexOf('data:')!==0)continue;var p=l.slice(5).trim();if(p==='[DONE]')continue;try{feed(JSON.parse(p).text||'')}catch(e){}}}
+  return pump()})}
+ return pump()}
+function post(url,b){return fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){if(!r.ok||!r.body)return r.json().catch(function(){return{}}).then(function(d){throw new Error(d.error||(url+' '+r.status))});return r})}
 function stream(body,at){var my=++sid,got=0;streaming=true;tail=at-1;waiting=false;
  function add(s){if(my!==sid||!s||!s.say)return;if(got===0)s.keep=false;S.splice(tail+1,0,s);tail++;got++;buildProg();warm(tail);
-  if(got===1&&at===0)begin(true);else if(got===1||waiting){waiting=false;playing=true;paused=false;setPlay('pause');go(tail)}}
- function line(l){l=l.trim();if(!l)return;var o;try{o=JSON.parse(l)}catch(e){return}if(o.steps&&o.steps.length)o.steps.forEach(add);else add(o)}
- return fetch('/api/lesson',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){
-  if(!r.ok||!r.body)return r.json().catch(function(){return{}}).then(function(d){throw new Error(d.error||('HTTP '+r.status))});
-  var rd=r.body.getReader(),dec=new TextDecoder(),buf='';
-  function pump(){return rd.read().then(function(x){if(x.done){line(buf);return}buf+=dec.decode(x.value,{stream:true});var i;while((i=buf.indexOf('\n'))>=0){line(buf.slice(0,i));buf=buf.slice(i+1)}return pump()})}
-  return pump()}).then(function(){if(my!==sid)return;streaming=false;if(!got)throw new Error('empty');if(waiting){waiting=false;finish()}},function(e){if(my===sid)streaming=false;throw e})}
+  if(got===1&&at===0)begin();else if(got===1||waiting){waiting=false;playing=true;paused=false;setPlay('pause');go(tail)}}
+ var feed=makeFeed(add);
+ function viaLesson(){return post('/api/lesson',body).then(function(r){return readBody(r,feed)})}
+ function viaChat(){return post('/api/chat',{messages:[{role:'user',content:lessonPrompt(body.lang,body.more,body.doubt)+'\n\nStudent question: '+body.q}],stream:true,effort:'high'}).then(function(r){return readBody(r,feed)})}
+ return viaLesson().then(function(){if(!got)throw new Error('empty')}).catch(function(e1){if(got||my!==sid)throw e1;return viaChat().then(function(){if(!got)throw new Error('empty')}).catch(function(e2){throw new Error((e1&&e1.message||'')+' | '+(e2&&e2.message||''))})}).then(function(){if(my!==sid)return;streaming=false;if(waiting){waiting=false;finish()}},function(e){if(my===sid){streaming=false;if(waiting){waiting=false;finish()}}if(!got)throw e})}
 function finish(){playing=false;teacher.setTalking(false);setPlay('redo')}
 function begin(){$('s').hidden=false;buildProg();playing=true;paused=false;setPlay('pause');if(window.speechSynthesis)speechSynthesis.getVoices();go(0)}
 // ---- voice: prefetch audio for upcoming steps so speech starts instantly
@@ -131,9 +142,9 @@ function fetchAudio(s){if(!s._a){s._a=fetch('/api/speak',{method:'POST',headers:
 function warm(i){if(!netOK||location.protocol==='file:')return;for(var k=i;k<=i+2&&k<S.length;k++)fetchAudio(S[k])}
 function voice(){var v=speechSynthesis.getVoices();return v.filter(function(x){return x.lang.toLowerCase().indexOf(lang)===0})[0]||null}
 function stopSpeech(){clearTimeout(timer);if(audio){audio.onended=audio.onerror=null;audio.pause();audio=null}try{speechSynthesis.cancel()}catch(e){}teacher.setTalking(false)}
-function render(){var s=S[idx];$('stage').innerHTML=sceneSvg(idx);$('stage').classList.toggle('cpaused',paused);$('cap').textContent=txt(s);teacher.setExpression(ex(s));
+function render(){var s=S[idx];if(!s)return;$('stage').innerHTML=sceneSvg(idx);$('stage').classList.toggle('cpaused',paused);$('cap').textContent=txt(s);teacher.setExpression(ex(s));
  Array.prototype.forEach.call(prog.children,function(e,i){e.className=i<idx?'on':i===idx?'cur':''})}
-function go(i){tok++;stopSpeech();idx=Math.max(0,Math.min(S.length-1,i));render();warm(idx);if(playing)speak()}
+function go(i){if(!S.length)return;tok++;stopSpeech();idx=Math.max(0,Math.min(S.length-1,i));render();warm(idx);if(playing)speak()}
 function done(my){if(my!==tok)return;teacher.setTalking(false);timer=setTimeout(function(){if(my!==tok||!playing)return;
  if(streaming&&idx>=tail){waiting=true;$('cap').textContent=UI[lang].th;teacher.setExpression('thinking')}
  else if(idx<S.length-1)go(idx+1);else finish()},450)}
@@ -142,7 +153,7 @@ function speakDevice(my,text){var v=window.speechSynthesis&&voice(),fb=Math.max(
  var u=new SpeechSynthesisUtterance(text);u.voice=v;u.lang=v.lang;u.rate=.98;u.onend=function(){done(my)};u.onerror=function(){timer=setTimeout(function(){done(my)},1200)};speechSynthesis.speak(u)}
 function speak(){var my=tok,s=S[idx],text=txt(s);
  if(!netOK||location.protocol==='file:')return speakDevice(my,text);
- fetchAudio(s).then(function(url){if(my!==tok)return;var a=new Audio(url);audio=a;try{teacher.attachAudio(a)}catch(e){teacher.setTalking(true)}a.onended=function(){done(my)};a.onerror=function(){speakDevice(my,text)};return a.play().catch(function(){speakDevice(my,text)})}).catch(function(){netOK=false;if(my===tok)speakDevice(my,text)})}
+ fetchAudio(s).then(function(url){if(my!==tok)return;var a=new Audio(url);audio=a;a.onplaying=function(){teacher.setTalking(true)};a.onpause=function(){teacher.setTalking(false)};a.onended=function(){done(my)};a.onerror=function(){speakDevice(my,text)};return a.play().catch(function(){speakDevice(my,text)})}).catch(function(){netOK=false;if(my===tok)speakDevice(my,text)})}
 $('play').onclick=function(){
  if(ps==='redo'){playing=true;setPlay('pause');go(0);return}
  if(playing){playing=false;paused=true;clearTimeout(timer);try{speechSynthesis.pause()}catch(e){}if(audio)audio.pause();teacher.setTalking(false);$('stage').classList.add('cpaused');setPlay('play')}
