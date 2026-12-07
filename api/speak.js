@@ -64,10 +64,9 @@ module.exports = async (req, res) => {
       return res.status(502).json({ error: "Voice provider error: " + msg + hint });
     }
 
-    const audio = Buffer.from(await r.arrayBuffer());
-    res.setHeader("Content-Type", "audio/mpeg");
-    res.setHeader("Cache-Control", "no-store");
-    return res.status(200).send(audio);
+    res.writeHead(200, { "Content-Type": "audio/mpeg", "Cache-Control": "no-store", "X-Accel-Buffering": "no" });
+    for await (const chunk of r.body) res.write(chunk);
+    return res.end();
   } catch (err) {
     console.error("speak failed", err);
     return res.status(500).json({ error: "Could not reach the voice provider: " + (err && err.message ? err.message : "unknown error") });
