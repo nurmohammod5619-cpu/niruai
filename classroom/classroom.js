@@ -166,7 +166,7 @@ function stream(body,at){var my=++sid,got=0;streaming=true;tail=at-1;waiting=fal
 function finish(){playing=false;teacher.setTalking(false);setPlay('redo')}
 function begin(){$('s').hidden=false;buildProg();playing=true;paused=false;setPlay('pause');if(window.speechSynthesis)speechSynthesis.getVoices();go(0)}
 // ---- voice: prefetch audio for upcoming steps so speech starts instantly
-function fetchAudio(s){if(!s._a){s._a=fetch('/api/speak',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:speech(txt(s)),lang:lang,voice_id:(typeof NIRU_VOICE_ID!=='undefined'?NIRU_VOICE_ID:undefined)})}).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){return URL.createObjectURL(b)});s._a.catch(function(){})}return s._a}
+function fetchAudio(s){if(!s._a){s._a=fetch('/api/speak',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:speech(txt(s)),lang:lang,gender:(who==="nira"?"f":"m"),voice_id:(typeof NIRU_VOICE_ID!=='undefined'?NIRU_VOICE_ID:undefined)})}).then(function(r){if(!r.ok)return r.json().catch(function(){return{}}).then(function(d){throw new Error(d.error||('voice '+r.status))});return r.blob()}).then(function(b){return URL.createObjectURL(b)});s._a.catch(function(e){try{if(typeof toast==='function')toast(String(e&&e.message||'Voice failed').slice(0,110))}catch(_){}})}return s._a}
 function warm(i){if(usePhone())return;if(!netOK||location.protocol==='file:')return;for(var k=i;k<=i+2&&k<S.length;k++)fetchAudio(S[k])}
 function voice(){return null}
 function stopSpeech(){clearTimeout(timer);if(audio){audio.onended=audio.onerror=null;audio.pause();audio=null}try{speechSynthesis.cancel()}catch(e){}teacher.setTalking(false)}
