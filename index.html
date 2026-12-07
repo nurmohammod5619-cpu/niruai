@@ -634,7 +634,7 @@ async function send() {
   const fail = m => { ai.d.remove(); cur.messages.pop(); saveChats(); if (m) { const e = document.createElement("div"); e.className = "err"; e.textContent = m; msgsEl.appendChild(e); toBottom(); } };
   try {
     const res = await fetch(NIRU_API, { method:"POST", headers:{ "Content-Type":"application/json" }, signal: ctrl.signal,
-      body: JSON.stringify({ messages: apiMessages(), stream:true, model: pref.model, effort: pref.effort, mode: pref.mode, user: user.name, space: cur.space || null, call: !!call }) });
+      body: JSON.stringify({ messages: apiMessages(), stream:true, model: call ? "niru-lite" : pref.model, effort: call ? "low" : pref.effort, mode: pref.mode, user: user.name, space: cur.space || null, call: !!call }) });
     if (!res.ok) {
       let serverMessage = "";
       try { const problem = await res.json(); serverMessage = problem?.error || problem?.message || ""; } catch (_) {}
@@ -781,15 +781,16 @@ function listen(c) {
 }
 /* live voice: start talking as soon as the first sentence is ready, while the reply is still being written */
 function makeLive(c) {
-  const seq = { stop: false, audio: null }, q = []; let sent = 0, fin = false, started = false, wake = null;
+  const seq = { stop: false, audio: null }, q = []; let sent = 0, fin = false, started = false, wake = null; const t0 = performance.now(); let tTok = 0;
   c.skip = () => { seq.stop = true; try { seq.audio && seq.audio.pause(); } catch (e) {} if (wake) wake(); };
   const push = t => { t = t.trim(); if (t.length < 2) return; const p = ttsUrl(t); p.catch(() => {}); q.push(p); if (wake) wake(); };
   const feed = (full, end) => {
     if (seq.stop) return;
+    if (!tTok && full) tTok = performance.now();
     const text = plainTxt(full); let rest = text.slice(sent);
     while (true) {
       const re = /[.!?\u0964](?=\s)/g; let m, i = -1;
-      while ((m = re.exec(rest))) { if (m.index + 1 >= 25) { i = m.index + 1; break; } }
+      while ((m = re.exec(rest))) { if (m.index + 1 >= 14) { i = m.index + 1; break; } }
       if (i < 0) break;
       push(rest.slice(0, i)); sent += i; rest = rest.slice(i);
     }
@@ -802,7 +803,7 @@ function makeLive(c) {
       if (seq.stop) return;
       let url; try { url = await q[i]; } catch (e) { toast(String((e && e.message) || "Voice failed").slice(0, 90)); continue; }
       if (seq.stop) return;
-      if (!started) { started = true; vcState("speak", "Speaking\u2026 tap the circle to interrupt"); }
+      if (!started) { started = true; const T = performance.now(); toast("AI " + (((tTok || T) - t0) / 1000).toFixed(1) + "s + voice " + ((T - (tTok || t0)) / 1000).toFixed(1) + "s"); vcState("speak", "Speaking\u2026 tap the circle to interrupt"); }
       const a = new Audio(url); seq.audio = a; c.audio = a;
       await new Promise(res => { a.onended = a.onpause = a.onerror = res; a.play().catch(res); });
       URL.revokeObjectURL(url);
