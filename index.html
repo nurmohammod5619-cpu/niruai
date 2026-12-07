@@ -516,11 +516,26 @@ function speechChunks(t) {
   if (cur.trim()) out.push(cur.trim());
   return out.slice(0, 14);
 }
+async function streamUrl(res) {
+  if (!(window.MediaSource && MediaSource.isTypeSupported("audio/mpeg") && res.body)) return URL.createObjectURL(await res.blob());
+  const ms = new MediaSource(), url = URL.createObjectURL(ms), rd = res.body.getReader();
+  const f = await rd.read();
+  ms.addEventListener("sourceopen", async () => {
+    try {
+      const sb = ms.addSourceBuffer("audio/mpeg");
+      const add = b => new Promise((ok, no) => { sb.addEventListener("updateend", ok, { once: true }); sb.addEventListener("error", no, { once: true }); sb.appendBuffer(b); });
+      if (f.value) await add(f.value);
+      while (true) { const x = await rd.read(); if (x.done) break; await add(x.value); }
+      ms.endOfStream();
+    } catch (e) { try { ms.endOfStream(); } catch (_) {} }
+  }, { once: true });
+  return url;
+}
 const ttsLang = t => /[ঀ-৿]/.test(t) ? "bn" : (/[ऀ-ॿ]/.test(t) ? "hi" : "en");
 async function ttsUrl(text) {
   const res = await fetch("/api/speak", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: (window.NiruSpeech ? NiruSpeech(text) : text), lang: ttsLang(text), gender: pref.who === "nira" ? "f" : "m" }) });
   if (!res.ok) { let m = ""; try { m = (await res.json()).error; } catch (_) {} throw new Error(m || ("voice " + res.status)); }
-  return URL.createObjectURL(await res.blob());
+  return streamUrl(res);
 }
 async function playSeq(chunks, seq, onAudio) {
   const urls = []; const get = i => urls[i] || (urls[i] = ttsUrl(chunks[i]));
